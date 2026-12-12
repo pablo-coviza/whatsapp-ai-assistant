@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prueba el chat de la web con las preguntas de evals/chat-web.json y enseña cada respuesta junto a lo
 que se espera, para revisarlas a ojo. Una conversación nueva por pregunta. Cuenta para la cuota diaria de la IP
-(60 mensajes): son 50 preguntas, así que caben de una vez.
+(60 mensajes): son 60 preguntas, así que caben justas de una vez.
 
     python3 evals/run_web_chat_evals.py https://<URL del asistente desplegado>
 

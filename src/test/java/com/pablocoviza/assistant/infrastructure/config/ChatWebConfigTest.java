@@ -256,6 +256,22 @@ class ChatWebConfigTest {
                 "nunca «cuando Pablo lo ve funcionando»");
     }
 
+    /**
+     * Las tres que salieron en español el 12/12/2026 al preguntar en inglés (evals/chat-web.json: la 56, la 58 y
+     * la 59): un chiste, una clínica de fisioterapia y los datos de los clientes. El paréntesis de la segunda línea
+     * («si te escriben en otro idioma, en ese idioma») no bastó para las negativas ni para las respuestas modelo.
+     */
+    @Test
+    void enOtroIdiomaTambienVanLasNegativasYLasRespuestasModelo() throws IOException {
+        assertThat(chat().instructions()).contains(
+                "si te escriben en otro idioma, en ese idioma",
+                "El idioma lo pone el visitante: si te escribe en inglés, toda la respuesta va en inglés",
+                "también cuando no puedes ayudarle",
+                "cuando una norma te manda no prometer nada (los negocios de salud)",
+                "las preguntas modelo de abajo, que están en español: tradúcelas",
+                "En inglés «+ IVA» se dice «+ VAT»");
+    }
+
     /** La norma sola no bastó («¡Hola!» el 1/12/2026): en el chat de Pablo el signo de apertura se quita por código. */
     @Test
     void elSignoDeAperturaSeQuitaPorCodigo() throws IOException {

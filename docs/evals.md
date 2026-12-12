@@ -4,7 +4,7 @@ A regression set for the web chat prompt, run against a deployed instance and re
 
 ## The set
 
-`evals/chat-web.json`: 50 entries, each with a question (`pregunta`) and what a good answer should say
+`evals/chat-web.json`: 60 entries, each with a question (`pregunta`) and what a good answer should say
 (`esperado`). They target the web chat, whose prompt is `src/main/resources/chat-web.yml`.
 
 ```json
@@ -35,13 +35,35 @@ After a change to the prompt, the set was run against the deployed assistant and
 one by one. Answers that kept coming out wrong led to a model answer being added to the prompt, and the
 next run repeated only the failing questions.
 
+## A worked example: English (12 December 2026)
+
+The prompt is in Spanish and told the model, in a parenthesis, to answer in the visitor's language. One
+English question (46) was already in the set. Ten more were added (51 to 60), translations of questions
+the set already had, so the expected content was known.
+
+| Run against the live chat | Answered in English | Answered in Spanish |
+| --- | --- | --- |
+| Before the change | 7 | 3 |
+| After the change | 10 | 0 |
+
+The three Spanish answers were the cases where a stricter rule takes over: a refusal (56, a joke about
+politics), a health business (58, where the prompt says to promise nothing) and a question with a
+model answer written in Spanish (59, customer data). The fix was one rule in the prompt saying that
+the visitor sets the language in those cases too, and a test in `ChatWebConfigTest` that keeps the
+rule in place. In the first run one English answer (60) also wrote the tax as "IVA"; the rule now
+says "VAT".
+
+One answer in the second run still went beyond the prompt: 59 said a data processing agreement is
+signed with every business, where the prompt only says the contract is discussed with the author. It
+was noted and left as is.
+
 ## Scope
 
 - **Graded by a person.** There is no automated grader: no LLM judge, no string or semantic matching,
   no pass rate.
 - **Printed, not stored.** The runner writes to the terminal.
 - **Run on demand, outside CI.** It needs a deployed instance and spends real quota (the web chat
-  allows 60 messages per IP per day; the set fits in one run).
+  allows 60 messages per IP per day; the full set uses all of them).
 - **It covers the web chat.** The WhatsApp flow is covered by unit and integration tests with scripted
   model answers, which test the code around the model rather than the model's answers.
 

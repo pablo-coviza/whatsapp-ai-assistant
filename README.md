@@ -154,13 +154,17 @@ To run the application you need a credentials file and a business file. Their sh
 
 ## Evals
 
-`evals/chat-web.json` holds 50 question and expected-answer pairs for the web chat.
+`evals/chat-web.json` holds 60 question and expected-answer pairs for the web chat, 11 of them in English.
 `evals/run_web_chat_evals.py` sends them to a deployed instance and prints each answer next to the
 expected one.
 
 It is a regression set read by a person: answers are reviewed by hand, with no automated grader.
 Around it, `ChatWebConfigTest` checks in CI that the prompt contains the prices and rules the expected
 answers depend on. More in [docs/evals.md](docs/evals.md).
+
+A recent example: ten English questions were added on 12 December 2026. Against the live chat, seven
+were answered in English and three in Spanish. A language rule was added to the prompt, with its test,
+and after deploying it all ten came back in English.
 
 The prompt under test (`src/main/resources/chat-web.yml`) is the real one behind the live chat on the
 author's website, so it carries real prices and sales rules.
