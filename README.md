@@ -1,0 +1,195 @@
+# WhatsApp AI assistant
+
+An LLM-backed assistant that answers the WhatsApp of small appointment-based businesses (barbershops,
+beauty salons): prices, opening hours, how to book. It receives Meta's webhook, applies per-business and
+per-contact quotas, asks a chain of models with fallbacks, and replies through the WhatsApp Cloud API.
+
+Spring Boot 4.1, Java 21, hexagonal architecture, Firestore, Terraform on Google Cloud.
+
+## Status
+
+This is a public copy of a private repository, published as a work sample.
+
+- The product is **paused since December 2026**. It never had paying customers: it ran in production as a
+  live demo (a WhatsApp number for an invented barbershop and a chat on the author's website).
+- The code, the tests and the Terraform are the real ones. What was left out is listed in
+  [What was removed](#what-was-removed).
+- **Code comments, event names and test names are in Spanish**, as in the original. This README and
+  `docs/` are in English.
+
+## How a message is handled
+
+```
+Meta webhook ──▶ driving/whatsapp ──▶ application ──────────▶ driven/ai        Vertex AI, Bedrock
+                 signature check      quotas and budget       driven/whatsapp  Cloud API (send)
+                 fast 200             model chain             driven/firestore counters, dedupe, pauses
+                 dedupe               cost accounting         driven/email     notices to the business
+                                      hand-off to a person    driven/telemetry JSON events
+```
+
+Packages under `com.pablocoviza.assistant`: `domain`, `application` (ports and services), `driving`
+(inbound adapters), `driven` (outbound adapters), `infrastructure` (wiring and config).
+
+1. The webhook validates `X-Hub-Signature-256` with the app secret. No header or a bad signature is a 401
+   before the body is parsed; bodies over 4 MiB are a 413.
+2. It answers 200 right away and handles the message on a virtual thread, so Meta does not retry.
+3. Each message is processed once. Meta resends webhooks for up to 7 days, so a keyed hash of the message
+   id is remembered for 8 days.
+4. A message older than 23 h 50 min is not answered: WhatsApp does not allow replies after 24 h. The
+   business is notified instead.
+5. Quotas and budget are checked (see [Quotas and cost](#quotas-and-cost)).
+6. The model chain produces the reply (see [Reliability](#reliability)).
+7. Usage is recorded with a single write per reply: replies this month and AI cost.
+8. If the business answers a contact by hand from its own WhatsApp Business app, the assistant stays
+   silent with that contact for 12 hours (configurable per business).
+
+Other things the code does: a web chat endpoint with its own limits (`/web/chat`), transcription of
+incoming voice notes (Chirp 3 on Speech-to-Text, answered in writing), a self-service onboarding page
+with Meta Embedded Signup, a small panel for the business, and a proof of concept for booking
+appointments that only runs against a test calendar in Firestore.
+
+## Reliability
+
+`AiProviderChain` tries providers in order and returns the first good answer.
+
+| Order | Provider | Covers |
+| --- | --- | --- |
+| 1 | Claude Haiku 5.5 on Vertex AI, EU | The normal reply |
+| 2 | Gemini 3.1 Flash-Lite on Vertex AI, EU | Claude failing or out of capacity on Google |
+| 3 | Claude Haiku 4.5 on Amazon Bedrock, EU | A Google Cloud outage. **Built, tested and disabled by default** |
+| 4 | A fixed reply from the business profile | Every provider failing (the business is notified) |
+
+- **Retries are decided in one place.** The first provider is retried once; the others get one attempt.
+  The SDKs are configured not to retry on their own.
+- **One circuit breaker per provider** (Resilience4j). After 3 consecutive failures the provider is
+  skipped for 5 minutes instead of waiting for its timeout again.
+- **Only provider-health failures open a circuit**: timeout, rate limit, server error, unclassified
+  error. A refusal or an empty answer depends on one contact's text, so it does not open the circuit
+  (otherwise one contact could switch the model off for everyone). A refusal is not retried on the same
+  provider; the chain moves on.
+- **Deadlines.** Each call waits 8 s at most. The whole chain has a budget: 25 s on WhatsApp, 9 s on the
+  web chat. The first call is always made; later attempts start only if they still fit.
+- Claude runs without extended thinking and at low effort: for price and schedule questions it adds
+  latency and cost, not quality.
+
+The Bedrock link authenticates with no long-lived AWS keys: the Cloud Run service account presents its
+Google identity token to AWS STS. The role is in `infra/aws/bedrock`. It stayed disabled because AWS
+did not grant model quota to the account.
+
+## Quotas and cost
+
+Order of priorities in every decision: per-customer quotas, then security, then resilience, then cost.
+
+- **Per contact:** more than 30 messages in a day are not answered, and the business is notified.
+- **Per business:** a monthly variable budget (10 € by default). When it is spent, replies get shorter.
+  At 200 % there is a hard stop: a fixed reply with no model call until the first of the month.
+  The operator is notified at 80 % and 100 %.
+- **Cost** counts input, cache read, cache write, output and reasoning tokens, at the price of the
+  region actually used, converted with a configured exchange rate (`assistant.pricing`).
+- Counters live in Firestore, so quotas hold across instances. A contract test suite, with concurrency,
+  runs against both the in-memory and the Firestore implementations.
+- The web chat has its own caps per IP and per day. `WebChatSpendTest` checks that, at default limits,
+  the most a public web chat can spend in a month stays under a third of the business budget.
+
+## Privacy
+
+- No message text, phone number or WhatsApp message id is ever logged, and neither are exception
+  messages (they can carry an HTTP response body): only exception classes. `PrivacyLogTest` drives every
+  path, error paths included, and fails if the log contains any of them or nine digits in a row.
+- A contact is identified by a pseudonym: HMAC(business key, phone + per-contact salt). Deleting the
+  salt unlinks that person; destroying the business key unlinks the whole business.
+- Firestore holds no phone numbers or message ids, in document ids or in fields
+  (`WhatsAppWebhookFirestoreIntegrationTest`).
+- Data is processed in the EU (Vertex AI `eu` / `europe-west1`, Bedrock `eu-west-1`).
+
+## Observability
+
+Telemetry is one JSON line per fact, written to a dedicated logger and routed by a log sink to its own
+bucket. Metrics, alerts and dashboards are derived from those lines and defined as code in
+`infra/modulos/observabilidad`. Details in [docs/observability.md](docs/observability.md).
+
+- **Events:** 18 event types, 41 versioned JSON Schemas in `src/main/resources/eventos`. No free-text
+  fields, every field always present, no extra fields. A published schema never changes: its SHA-256 is
+  pinned, and a change means a new version.
+- **Metrics:** 27 log-based metrics declared in one catalog (`metricas.json`). Labels only come from
+  closed lists, never business or contact ids.
+- **Alerts:** 13 alert policies (model chain down, messages left unanswered, fallback share above 2 %,
+  p95 latency, circuit opened, budget thresholds, invalid webhook signatures, and others).
+- **Dashboards:** 3 dashboards as JSON (now, usage and cost, model calls).
+- **Tests on the telemetry itself.** Terraform and the Monitoring API accept a misspelled label, and the
+  alert then never fires. `AlertsTest`, `DashboardsTest` and `LogMetricsCatalogTest` check the Terraform
+  and the JSON against the event schemas; `terraform test` runs with a mocked provider.
+
+## Running the tests
+
+```bash
+mvn verify
+```
+
+About 1,600 tests. Adapters are tested with the real SDKs against a local HTTP server, not with mocked
+libraries. The Firestore tests need the official emulator and are skipped without it:
+
+```bash
+curl -fsSL -o firestore-emulator.jar \
+  https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar
+java -jar firestore-emulator.jar --host=127.0.0.1 --port=8085 &
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 mvn verify
+```
+
+CI (`.github/workflows/ci.yml`) has three jobs:
+
+| Job | What it does |
+| --- | --- |
+| `build` | `mvn -B verify` with the Firestore emulator, and fails if fewer than 95 Firestore tests ran |
+| `image` | Checks the base image is pinned by digest and runs `docker build` |
+| `infra` | `terraform fmt`, `validate` and `terraform test` for every environment and module |
+
+The application does not start without credentials and a business file. The shape of both is in
+`config/assistant-secrets.example.yml` and `config/assistant-businesses.example.yml`.
+
+## Evals
+
+`evals/chat-web.json` holds 50 question and expected-answer pairs for the web chat.
+`evals/run_web_chat_evals.py` sends them to a deployed instance and prints each answer next to the
+expected one.
+
+**Review is manual. There is no automated grader and no score.** What is automated is narrower:
+`ChatWebConfigTest` checks that the prompt contains the prices and rules the answers depend on. More in
+[docs/evals.md](docs/evals.md).
+
+The prompt under test (`src/main/resources/chat-web.yml`) is the real one from the author's website, so
+it carries real prices and sales rules.
+
+## Infrastructure
+
+| Path | What it is |
+| --- | --- |
+| `infra/modulos/datos` | Firestore with point-in-time recovery, backups and TTL policies |
+| `infra/modulos/servicio` | The Cloud Run service, its service account and its secrets |
+| `infra/modulos/observabilidad` | Log buckets and sinks, log-based metrics, alerts, dashboards |
+| `infra/modulos/registro` | The image registry and the build account |
+| `infra/entornos/prd`, `stg` | How the modules are wired per environment |
+| `infra/aws/bedrock` | The AWS role for Claude on Bedrock, assumed with a Google identity token |
+
+Project ids, the Meta app id and the AWS role are variables with no default.
+
+## What was removed
+
+Compared with the private repository:
+
+- **Its git history.** This repository starts from a clean copy.
+- **Real business profiles** and the tests that loaded them (three test classes, and one test in
+  `DemosConfigTest`). Tests that used a real business as a fixture now use an invented one. The
+  businesses that remain (`barberia-norte`, `barberia-centro`, `estudio-nora`, `peluqueria-lola`,
+  `autoescuela-sol`) are invented.
+- **Business documents**: plans, outreach, drafts.
+- **Operations of the author's accounts**: deploy scripts, Cloud Build pipelines, the deploy workflow,
+  runbooks, the automatic-deploy Terraform module and the `ops` environment.
+- **Design documents in Spanish** (architecture, event design, booking, voice). Code comments still
+  refer to some of them by path, for example `docs/pendientes.md` or `infra/README.md`.
+- **Identifiers**: cloud project ids, account numbers and Meta ids were replaced with placeholders, and
+  one client name was removed from the web chat prompt and from one expected answer in the eval set.
+
+## License
+
+No license is granted. All rights reserved. The source is published for review only.
