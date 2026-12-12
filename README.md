@@ -10,8 +10,11 @@ Spring Boot 4.1, Java 21, hexagonal architecture, Firestore, Terraform on Google
 
 This is a public copy of a private repository, published as a work sample.
 
-- The assistant ran in production as a live demo: a WhatsApp number for a demo barbershop and the chat
-  on the author's website. Development has been paused since December 2026.
+- **It is live.** The chat on [pablocoviza.com](https://pablocoviza.com) runs on this code, with the
+  quotas, model chain, cost accounting and telemetry described below, and stays there as a running
+  showcase. Its prompt is in Spanish and tells it to answer in the visitor's language.
+- The WhatsApp side ran in production with a demo number for a demo barbershop. New development has
+  been paused since December 2026.
 - The code, the tests and the Terraform are the real ones. What was left out is listed in
   [What was removed](#what-was-removed).
 - **Code comments, event names and test names are in Spanish**, as in the original. This README and
@@ -157,8 +160,8 @@ It is a regression set read by a person: answers are reviewed by hand, with no a
 Around it, `ChatWebConfigTest` checks in CI that the prompt contains the prices and rules the expected
 answers depend on. More in [docs/evals.md](docs/evals.md).
 
-The prompt under test (`src/main/resources/chat-web.yml`) is the real one from the author's website, so
-it carries real prices and sales rules.
+The prompt under test (`src/main/resources/chat-web.yml`) is the real one behind the live chat on the
+author's website, so it carries real prices and sales rules.
 
 ## Infrastructure
 
