@@ -1,0 +1,41 @@
+[
+  {
+    "evento": "cuota",
+    "ts": "2026-11-12T09:15:02.481Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "tipo": "audio_contacto_diario",
+    "valor": 640,
+    "umbral": 600,
+    "unidad": "segundos"
+  },
+  {
+    "evento": "cuota",
+    "ts": "2026-11-12T09:15:02.481Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": null,
+    "tipo": "voz_100",
+    "valor": 3.0026,
+    "umbral": 3,
+    "unidad": "eur"
+  },
+  {
+    "evento": "cuota",
+    "ts": "2026-11-12T09:15:02.481Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "demo-peluqueria-lola",
+    "contacto": null,
+    "tipo": "notas_demo",
+    "valor": 11,
+    "umbral": 10,
+    "unidad": "notas"
+  }
+]

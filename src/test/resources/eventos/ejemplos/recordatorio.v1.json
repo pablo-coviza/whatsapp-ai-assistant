@@ -1,0 +1,28 @@
+[
+  {
+    "evento": "recordatorio",
+    "ts": "2026-10-21T09:15:02.481Z",
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "stg",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "schema_version": 1,
+    "via": "plantilla",
+    "resultado": "enviado",
+    "codigo_error_meta": null,
+    "antelacion_min": 990
+  },
+  {
+    "evento": "recordatorio",
+    "ts": "2026-10-21T09:15:02.481Z",
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "stg",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "schema_version": 1,
+    "via": "libre",
+    "resultado": "error",
+    "codigo_error_meta": 131047,
+    "antelacion_min": 1005
+  }
+]

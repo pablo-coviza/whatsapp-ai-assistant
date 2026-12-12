@@ -1,0 +1,29 @@
+# Solo para DemoSettingsConfigTest: dos negocios con demo: true, que no arranca (el negocio base de la demo por contacto
+# es uno solo). Una lista de YAML se sustituye entera, no se mezcla: se repite Nora.
+assistant:
+  privacy:
+    business-keys:
+      barberia-norte: BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY=
+      barberia-sur: CAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKQ==
+  whatsapp:
+    access-tokens:
+      "1234567892": token-de-prueba-norte
+      "1234567893": token-de-prueba-sur
+  businesses:
+    - id: estudio-nora
+      name: Estudio Nora
+      phone-number-id: "1234567890"
+      fallback-reply: Ahora mismo no puedo contestarte, te escribimos en un rato.
+      instructions: Eres el asistente de Estudio Nora.
+    - id: barberia-norte
+      name: Barbería Norte
+      demo: true
+      phone-number-id: "1234567892"
+      fallback-reply: Esto es una demo.
+      instructions: Eres el asistente de Barbería Norte.
+    - id: barberia-sur
+      name: Barbería Sur
+      demo: true
+      phone-number-id: "1234567893"
+      fallback-reply: Esto es una demo.
+      instructions: Eres el asistente de Barbería Sur.

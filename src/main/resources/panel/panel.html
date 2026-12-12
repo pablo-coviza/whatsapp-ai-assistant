@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tu panel</title>
+<style nonce="{{nonce}}">
+  :root {
+    --limon: #ffd91a;
+    --tinta: #161618;
+    --tinta-suave: #2c2c30;
+    --gris: #5f5c56;
+    --fondo: #faf7f2;
+    --panel: #ffffff;
+    --linea: #e4dfd6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--tinta); }
+  body { font-family: Figtree, "Helvetica Neue", Arial, sans-serif; font-size: 17px; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column; }
+  .banda { background: var(--limon); padding: 24px 16px 28px; }
+  .banda .cabecera { max-width: 880px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .marca { font-family: Archivo, Figtree, Arial, sans-serif; font-weight: 800; letter-spacing: -0.035em; font-size: 22px; }
+  .marca::after { content: ""; display: inline-block; width: 0.42em; height: 0.11em; background: var(--tinta); margin-left: 0.05em; vertical-align: baseline; }
+  h1 { font-family: Fraunces, Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.015em; font-size: 34px; line-height: 1.1; margin: 14px auto 0; max-width: 880px; }
+  main { padding: 24px 16px 48px; max-width: 912px; width: 100%; margin: 0 auto; }
+  .tarjeta { background: var(--panel); border: 2px solid var(--tinta); border-radius: 4px; padding: 20px; box-shadow: 6px 6px 0 var(--tinta); margin-bottom: 24px; }
+  .tarjeta h2 { font-family: Fraunces, Georgia, serif; font-size: 24px; margin: 0 0 10px; letter-spacing: -0.015em; }
+  .tarjeta p.ayuda { color: var(--gris); font-size: 15px; margin: 0 0 14px; }
+  .tarjeta h3.subtitulo { font-size: 15px; margin: 16px 0 6px; color: var(--gris); text-transform: uppercase; letter-spacing: 0.04em; }
+  button { font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; background: var(--limon); color: var(--tinta); border: 2px solid var(--tinta); border-radius: 4px; padding: 9px 16px; box-shadow: 3px 3px 0 var(--tinta); }
+  button.suave { background: var(--panel); box-shadow: none; font-weight: 600; padding: 6px 12px; font-size: 15px; }
+  button:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
+  button[disabled] { opacity: 0.5; cursor: default; box-shadow: none; }
+  input, select, textarea { font: inherit; font-size: 16px; padding: 8px 10px; border: 1.5px solid var(--tinta); border-radius: 4px; background: var(--panel); color: var(--tinta); width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
+  /* Las cajas de fecha y hora en el iPhone: Safari les da un ancho y un centrado propios y se salían de la tarjeta
+     (visto el 21/11/2026). Sin su aspecto nativo se portan como las demás cajas; al tocarlas sigue saliendo su
+     selector de fecha. La altura mínima es la de una caja de texto: vacías, sin ella, se aplastan. */
+  input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; min-height: 43px; text-align: left; }
+  input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+  label { display: block; font-size: 14px; color: var(--gris); margin-bottom: 4px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+  .fila > div { flex: 1 1 160px; min-width: 0; }
+  .fila > div.corta { flex: 0 1 auto; }
+  .estado { margin-top: 14px; padding: 12px 14px; border: 1.5px solid var(--tinta); border-radius: 4px; background: var(--limon); display: none; }
+  .estado.visible { display: block; }
+  .estado.mal { background: #ffe9e6; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { font-weight: 700; font-size: 13px; color: var(--gris); text-transform: uppercase; letter-spacing: 0.04em; }
+  td button.suave { padding: 5px 9px; font-size: 14px; }
+  /* Nada se sale de su tarjeta en un móvil (21/11/2026). Lo que escribe un cliente o el negocio puede llevar un enlace
+     de cualquier largo: se parte por donde haga falta. Una lista que aun así no quepa (una pantalla muy estrecha) se
+     mueve dentro de su caja, no la página entera. */
+  .lista { overflow-x: auto; }
+  table.textos { table-layout: fixed; }
+  table.textos th:first-child { width: 36%; }
+  table.textos th:last-child { width: 78px; }
+  table.textos td { overflow-wrap: anywhere; }
+  .vacio { color: var(--gris); font-size: 15px; margin: 6px 0; }
+  .pestanas { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .pestanas button[aria-pressed="true"] { background: var(--tinta); color: var(--limon); }
+  .consulta { border: 1.5px solid var(--linea); border-radius: 4px; padding: 12px; margin-bottom: 12px; }
+  .consulta .pregunta { background: var(--fondo); padding: 10px 12px; border-radius: 4px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .consulta .meta { font-size: 14px; color: var(--gris); }
+  .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .check input { width: auto; }
+  .oculto { display: none !important; }
+  .nota { color: var(--gris); font-size: 14px; margin-top: 16px; }
+  footer { color: var(--gris); font-size: 14px; padding: 16px; text-align: center; margin-top: auto; }
+  @media (max-width: 600px) { h1 { font-size: 28px; } .tarjeta { padding: 16px; } table { font-size: 14px; } th, td { padding: 8px 4px; } th { font-size: 12px; letter-spacing: 0.02em; } }
+</style>
+</head>
+<body>
+<header class="banda">
+  <div class="cabecera">
+    <div class="marca">asistente</div>
+    <button id="salir" type="button" class="suave oculto">Salir</button>
+  </div>
+  <h1 id="titulo">El panel de tu asistente</h1>
+</header>
+<main>
+  <section id="entrada" class="tarjeta oculto">
+    <h2>Entra con tu correo</h2>
+    <p class="ayuda">Te mandamos un enlace al correo de tu negocio. Vale 15 minutos y una sola vez. Sin contraseñas.</p>
+    <div class="fila">
+      <div><label for="correo">Tu correo</label><input id="correo" type="email" autocomplete="email" inputmode="email"></div>
+      <div class="corta"><button id="pedir" type="button">Mandarme el enlace</button></div>
+    </div>
+    <p id="estado-entrada" class="estado" role="status" aria-live="polite"></p>
+  </section>
+
+  <div id="panel" class="oculto">
+    <section class="tarjeta">
+      <h2>El asistente</h2>
+      <p id="asistente-estado" class="ayuda"></p>
+      <div class="fila">
+        <div><label for="callado-hasta">Callado hasta</label><input id="callado-hasta" type="datetime-local"></div>
+        <div class="corta"><button id="callar" type="button">Callar hasta esa hora</button></div>
+        <div class="corta"><button id="callar-3" type="button" class="suave">3 días</button></div>
+        <div class="corta"><button id="callar-7" type="button" class="suave">Una semana</button></div>
+        <div class="corta"><button id="reactivar" type="button" class="suave">Reactivar</button></div>
+      </div>
+      <p class="ayuda">Callado, el asistente no contesta a nadie: te toca a ti. Para unas vacaciones de verdad, además bloquea los días en la agenda.</p>
+      <p id="estado-asistente" class="estado" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="seccion-citas" class="tarjeta">
+      <h2>Citas</h2>
+      <div class="pestanas">
+        <button type="button" data-tramo="hoy" aria-pressed="true">Hoy</button>
+        <button type="button" data-tramo="semana" aria-pressed="false">Esta semana</button>
+        <button type="button" data-tramo="proxima" aria-pressed="false">La próxima</button>
+      </div>
+      <div id="citas" class="lista"></div>
+      <p class="ayuda">Del cliente solo ves las tres últimas cifras de su WhatsApp: el número entero ya lo tienes en tu app. Las citas se cambian o cancelan desde WhatsApp, no desde aquí.</p>
+    </section>
+
+    <section id="seccion-bloqueos" class="tarjeta">
+      <h2>Bloquear la agenda</h2>
+      <p class="ayuda">Un hueco, un día entero o unas vacaciones: el asistente no ofrece esas horas ni deja reservar en ellas. Lo de «Qué es» solo sirve para reconocerlo en la lista: el efecto es el mismo.</p>
+      <div class="fila">
+        <div><label for="bloqueo-profesional">Quién</label><select id="bloqueo-profesional"></select></div>
+        <div><label for="bloqueo-desde">Desde</label><input id="bloqueo-desde" type="datetime-local"></div>
+        <div><label for="bloqueo-hasta">Hasta</label><input id="bloqueo-hasta" type="datetime-local"></div>
+        <div><label for="bloqueo-motivo">Qué es</label><select id="bloqueo-motivo"><option value="hueco">Un hueco (unas horas)</option><option value="cierre">Cierre (un día)</option><option value="vacaciones">Vacaciones (varios días)</option></select></div>
+        <div class="corta"><button id="bloquear" type="button">Bloquear</button></div>
+      </div>
+      <h3 class="subtitulo">Bloqueos pendientes</h3>
+      <div id="bloqueos" class="lista"></div>
+      <p id="estado-bloqueos" class="estado" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Consultas pendientes</h2>
+      <p class="ayuda">Lo que el asistente no supo contestar. Si le contestas desde aquí, el cliente recibe tu respuesta tal cual por WhatsApp y el asistente vuelve a atenderle.</p>
+      <div id="consultas"></div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Respuestas aprendidas</h2>
+      <p class="ayuda">Lo que has contestado y el asistente ya sabe. Hasta 30, de 300 caracteres. Borra la que ya no valga.</p>
+      <div id="aprendidas" class="lista"></div>
+      <div class="fila">
+        <div><label for="aprendida-pregunta">La pregunta, en tus palabras</label><input id="aprendida-pregunta" maxlength="300"></div>
+        <div><label for="aprendida-respuesta">Lo que tiene que contestar</label><input id="aprendida-respuesta" maxlength="300"></div>
+        <div class="corta"><button id="aprender" type="button">Añadir</button></div>
+      </div>
+      <p id="estado-aprendidas" class="estado" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Números a los que no contesta</h2>
+      <p class="ayuda">Un proveedor, alguien pesado. Escríbelo como sale en WhatsApp, con el prefijo del país (en España, las nueve cifras valen). Aquí solo se guardan las tres últimas cifras.</p>
+      <div class="fila">
+        <div><label for="excluir-telefono">Número</label><input id="excluir-telefono" type="tel" inputmode="tel" autocomplete="off"></div>
+        <div class="corta"><button id="excluir" type="button">No contestarle</button></div>
+      </div>
+      <div id="excluidos" class="lista"></div>
+      <p id="estado-excluidos" class="estado" role="status" aria-live="polite"></p>
+    </section>
+    <p class="nota">Esta página no usa cookies ni guarda nada en tu navegador más allá de esta pestaña: al cerrarla, se cierra la sesión. Las citas y las consultas se actualizan solas cada minuto. Las conversaciones de tus clientes no se ven desde aquí.</p>
+  </div>
+</main>
+<footer>Asistente de WhatsApp con IA para negocios con cita</footer>
+<script nonce="{{nonce}}">
+(function () {
+  'use strict';
+  var CLAVE = 'panel-sesion';
+  var sesion = null;
+  var resumen = null;
+  var tramo = 'hoy';
+  var refresco = null;
+  var REFRESCO_MS = 60000;
+  var $ = function (id) { return document.getElementById(id); };
+  var motivos = {
+    sesion: 'La sesión ha caducado. Pide otro enlace.',
+    sin_agenda: 'Tu asistente no lleva agenda.',
+    profesional: 'Elige quién.',
+    tramo: 'Revisa las horas: tiene que empezar antes de acabar, durar de 5 minutos a 31 días y no haber pasado ya.',
+    fechas: 'Las fechas no cuadran.',
+    limite: 'Ya no caben más. Quita alguno primero.',
+    texto: 'Revisa el texto: entre 1 y 600 caracteres (300 en una respuesta aprendida), y la pregunta no puede ir vacía.',
+    telefono: 'Ese número no parece un número de WhatsApp. Ponlo con el prefijo del país: 34 600 000 000.',
+    no_existe: 'Eso ya no está.',
+    ya_contestada: 'Esa consulta ya está contestada.',
+    ventana_cerrada: 'Han pasado más de 24 horas desde su último mensaje y WhatsApp ya no deja contestar desde aquí. Escríbele desde tu app de WhatsApp.',
+    error: 'No se ha podido hacer. Inténtalo en un momento.'
+  };
+  function muestra(id, texto, mal) {
+    var p = $(id);
+    p.textContent = texto;
+    p.className = 'estado visible' + (mal ? ' mal' : '');
+    if (p.temporizador) { clearTimeout(p.temporizador); }
+    p.temporizador = setTimeout(function () { p.className = 'estado'; }, 8000);
+  }
+  function llamar(metodo, ruta, cuerpo, cb) {
+    var x = new XMLHttpRequest();
+    x.open(metodo, ruta, true);
+    if (sesion) { x.setRequestHeader('Authorization', 'Bearer ' + sesion); }
+    if (cuerpo) { x.setRequestHeader('Content-Type', 'application/json'); }
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      var datos = null;
+      try { datos = JSON.parse(x.responseText); } catch (e) { datos = null; }
+      if (x.status === 401 && sesion) { cerrarSesion('La sesión ha caducado. Pide otro enlace.'); return; }
+      cb(x.status, datos);
+    };
+    x.send(cuerpo ? JSON.stringify(cuerpo) : null);
+  }
+  function motivo(status, datos) {
+    var clave = datos && (datos.motivo || datos.estado);
+    return motivos[clave] || motivos.error;
+  }
+  function texto(nodo, t) { nodo.textContent = t; return nodo; }
+  function el(tag, cls, t) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (t !== undefined) { n.textContent = t; } return n; }
+  function hora(iso) { return iso ? iso.slice(11, 16) : ''; }
+  function fecha(iso) {
+    if (!iso) { return ''; }
+    var d = new Date(iso.length === 10 ? iso + 'T00:00' : iso);
+    return d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  function fechaHora(iso) { return iso ? fecha(iso) + ' ' + hora(iso) : ''; }
+  function nombreProfesional(id) {
+    if (!resumen) { return id; }
+    for (var i = 0; i < resumen.profesionales.length; i++) {
+      if (resumen.profesionales[i].id === id) { return resumen.profesionales[i].nombre || ''; }
+    }
+    return id;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function isoLocal(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function sumaDias(iso, dias) { var d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); }
+
+  // ---------------------------------------------------------------- entrada
+  var esperaEnlace = null;
+  function pedirEnlace() {
+    if ($('pedir').disabled) { return; }
+    var correo = $('correo').value.trim();
+    if (!correo) { muestra('estado-entrada', 'Escribe tu correo.', true); return; }
+    $('pedir').disabled = true;
+    llamar('POST', '/panel/enlace', { correo: correo }, function (status, datos) {
+      if (status === 200) {
+        // Pedido: el botón sigue apagado. Otra pulsación no mandaría nada (un enlace cada 20 minutos) y parecería que
+        // sí (visto el 20/11/2026). Vuelve al cambiar el correo o pasados esos 20 minutos.
+        clearTimeout(esperaEnlace);
+        esperaEnlace = setTimeout(function () { $('pedir').disabled = false; }, 20 * 60 * 1000);
+        muestra('estado-entrada', 'Si ese correo es el de un negocio con asistente, le llega el enlace en un momento. Mira también la carpeta de correo no deseado. Como mucho, un enlace cada 20 minutos.');
+        return;
+      }
+      $('pedir').disabled = false;
+      if (status === 400) {
+        muestra('estado-entrada', 'Ese correo no tiene buena pinta. Revísalo.', true);
+      } else {
+        muestra('estado-entrada', 'No se ha podido mandar el correo. Inténtalo dentro de 20 minutos.', true);
+      }
+    });
+  }
+  function canjear(enlace) {
+    llamar('POST', '/panel/sesion', { enlace: enlace }, function (status, datos) {
+      if (status === 200 && datos && datos.sesion) {
+        sesion = datos.sesion;
+        try { sessionStorage.setItem(CLAVE, sesion); } catch (e) { /* sin almacenamiento: dura lo que la página */ }
+        abrirPanel();
+      } else {
+        var estado = datos && datos.estado;
+        mostrarEntrada(estado === 'caducado' ? 'Este enlace ha caducado (vale 15 minutos). Pide otro.'
+          : estado === 'usado' ? 'Este enlace ya se usó. Pide otro.'
+          : 'Este enlace no vale. Pide otro.');
+      }
+    });
+  }
+  function mostrarEntrada(aviso) {
+    $('panel').className = 'oculto';
+    $('salir').className = 'suave oculto';
+    $('entrada').className = 'tarjeta';
+    texto($('titulo'), 'El panel de tu asistente');
+    if (aviso) { muestra('estado-entrada', aviso, true); }
+  }
+  function cerrarSesion(aviso) {
+    sesion = null;
+    if (refresco) { clearInterval(refresco); refresco = null; }
+    try { sessionStorage.removeItem(CLAVE); } catch (e) { /* nada */ }
+    mostrarEntrada(aviso);
+  }
+
+  // ---------------------------------------------------------------- el panel
+  function abrirPanel() {
+    llamar('GET', '/panel/api/resumen', null, function (status, datos) {
+      if (status !== 200 || !datos) { cerrarSesion(motivo(status, datos)); return; }
+      resumen = datos;
+      $('entrada').className = 'tarjeta oculto';
+      $('panel').className = '';
+      $('salir').className = 'suave';
+      texto($('titulo'), datos.negocio);
+      pintarAsistente(datos.callado_hasta);
+      var sel = $('bloqueo-profesional');
+      sel.innerHTML = '';
+      datos.profesionales.forEach(function (p) { var o = el('option', '', p.nombre || 'La agenda'); o.value = p.id; sel.appendChild(o); });
+      $('seccion-citas').className = datos.agenda ? 'tarjeta' : 'tarjeta oculto';
+      $('seccion-bloqueos').className = datos.agenda ? 'tarjeta' : 'tarjeta oculto';
+      if (datos.agenda) { cargarCitas(); cargarBloqueos(); }
+      cargarConsultas();
+      cargarAprendidas();
+      cargarExcluidos();
+      if (refresco) { clearInterval(refresco); }
+      refresco = setInterval(refrescar, REFRESCO_MS);
+    });
+  }
+  // Lo que cambia sin tocar el panel (citas por WhatsApp, consultas nuevas): cada minuto y al volver a la pestaña.
+  function refrescar() {
+    if (!sesion || !resumen) { return; }
+    if (resumen.agenda) { cargarCitas(); cargarBloqueos(); }
+    cargarConsultas();
+  }
+  function pintarAsistente(calladoHasta) {
+    texto($('asistente-estado'), calladoHasta
+      ? 'Callado hasta el ' + fechaHora(calladoHasta) + ': no contesta a nadie.'
+      : 'Activo: contesta a tus clientes.');
+  }
+  function callar(hasta) {
+    llamar('POST', '/panel/api/asistente', { callado_hasta: hasta }, function (status, datos) {
+      if (status === 200) { pintarAsistente(datos.callado_hasta); muestra('estado-asistente', 'Hecho: callado hasta el ' + fechaHora(datos.callado_hasta) + '.'); }
+      else { muestra('estado-asistente', motivo(status, datos), true); }
+    });
+  }
+  function callarDias(dias) {
+    var d = new Date();
+    d.setDate(d.getDate() + dias);
+    d.setHours(9, 0, 0, 0);
+    callar(isoLocal(d));
+  }
+  function reactivar() {
+    llamar('POST', '/panel/api/asistente', { activo: true }, function (status, datos) {
+      if (status === 200) { pintarAsistente(null); muestra('estado-asistente', 'Hecho: el asistente vuelve a contestar.'); }
+      else { muestra('estado-asistente', motivo(status, datos), true); }
+    });
+  }
+
+  // ---------------------------------------------------------------- citas y bloqueos
+  function tramoFechas() {
+    var hoy = resumen.hoy;
+    if (tramo === 'hoy') { return [hoy, hoy]; }
+    var d = new Date(hoy + 'T12:00');
+    var lunes = sumaDias(hoy, -((d.getDay() + 6) % 7));
+    if (tramo === 'semana') { return [lunes, sumaDias(lunes, 6)]; }
+    return [sumaDias(lunes, 7), sumaDias(lunes, 13)];
+  }
+  function cargarCitas() {
+    var f = tramoFechas();
+    llamar('GET', '/panel/api/citas?desde=' + f[0] + '&hasta=' + f[1], null, function (status, datos) {
+      var cont = $('citas');
+      cont.innerHTML = '';
+      if (status !== 200 || !datos) { cont.appendChild(el('p', 'vacio', motivo(status, datos))); return; }
+      if (!datos.citas.length) { cont.appendChild(el('p', 'vacio', tramo === 'hoy' ? 'Hoy no hay citas del asistente.' : 'No hay citas del asistente en esos días.')); }
+      else {
+        var t = el('table'); var h = el('tr');
+        ['Día', 'Hora', 'Servicio', 'Quién', 'Cliente'].forEach(function (c) { h.appendChild(el('th', '', c)); });
+        t.appendChild(h);
+        datos.citas.forEach(function (c) {
+          var r = el('tr');
+          r.appendChild(el('td', '', fecha(c.inicio)));
+          r.appendChild(el('td', '', hora(c.inicio) + ' a ' + hora(c.fin)));
+          r.appendChild(el('td', '', c.servicio));
+          r.appendChild(el('td', '', nombreProfesional(c.profesional)));
+          r.appendChild(el('td', '', c.cliente ? '…' + c.cliente : ''));
+          t.appendChild(r);
+        });
+        cont.appendChild(t);
+      }
+    });
+  }
+  function cargarBloqueos() {
+    llamar('GET', '/panel/api/bloqueos', null, function (status, datos) {
+      if (status !== 200 || !datos) { var cont = $('bloqueos'); cont.innerHTML = ''; cont.appendChild(el('p', 'vacio', motivo(status, datos))); return; }
+      pintarBloqueos(datos.bloqueos);
+    });
+  }
+  function pintarBloqueos(bloqueos) {
+    var cont = $('bloqueos');
+    cont.innerHTML = '';
+    if (!bloqueos.length) { cont.appendChild(el('p', 'vacio', 'No hay bloqueos pendientes.')); return; }
+    var t = el('table'); var h = el('tr');
+    ['Desde', 'Hasta', 'Quién', 'Qué', ''].forEach(function (c) { h.appendChild(el('th', '', c)); });
+    t.appendChild(h);
+    bloqueos.forEach(function (b) {
+      var r = el('tr');
+      r.appendChild(el('td', '', fechaHora(b.inicio)));
+      r.appendChild(el('td', '', fechaHora(b.fin)));
+      r.appendChild(el('td', '', nombreProfesional(b.profesional)));
+      r.appendChild(el('td', '', b.motivo));
+      var td = el('td'); var btn = el('button', 'suave', 'Quitar'); btn.type = 'button';
+      btn.addEventListener('click', function () {
+        llamar('DELETE', '/panel/api/bloqueos/' + encodeURIComponent(b.id), null, function (status, datos) {
+          if (status === 200) { muestra('estado-bloqueos', 'Bloqueo quitado.'); cargarBloqueos(); cargarCitas(); } else { muestra('estado-bloqueos', motivo(status, datos), true); }
+        });
+      });
+      td.appendChild(btn); r.appendChild(td); t.appendChild(r);
+    });
+    cont.appendChild(t);
+  }
+  function bloquear() {
+    var cuerpo = { profesional: $('bloqueo-profesional').value, desde: $('bloqueo-desde').value, hasta: $('bloqueo-hasta').value, motivo: $('bloqueo-motivo').value };
+    if (!cuerpo.desde || !cuerpo.hasta) { muestra('estado-bloqueos', 'Pon desde cuándo y hasta cuándo.', true); return; }
+    llamar('POST', '/panel/api/bloqueos', cuerpo, function (status, datos) {
+      if (status === 201) { muestra('estado-bloqueos', 'Bloqueado del ' + fechaHora(datos.inicio) + ' al ' + fechaHora(datos.fin) + '.'); cargarBloqueos(); cargarCitas(); }
+      else { muestra('estado-bloqueos', motivo(status, datos), true); }
+    });
+  }
+
+  // ---------------------------------------------------------------- consultas
+  function cargarConsultas() {
+    llamar('GET', '/panel/api/consultas', null, function (status, datos) {
+      var cont = $('consultas');
+      cont.innerHTML = '';
+      if (status !== 200 || !datos) { cont.appendChild(el('p', 'vacio', motivo(status, datos))); return; }
+      if (!datos.consultas.length) { cont.appendChild(el('p', 'vacio', 'No hay consultas pendientes.')); return; }
+      datos.consultas.forEach(function (c) { cont.appendChild(consulta(c)); });
+    });
+  }
+  function consulta(c) {
+    var caja = el('div', 'consulta');
+    // Sin app (whatsapp_app en el resumen), no se le manda a WhatsApp: no lo tiene (21/11/2026).
+    var app = !!(resumen && resumen.whatsapp_app);
+    caja.appendChild(el('div', 'meta', fechaHora(c.hora) + ' · cliente …' + c.cliente + (c.contestable ? ''
+      : app ? ' · han pasado más de 24 h: contéstale desde tu WhatsApp' : ' · han pasado más de 24 h: WhatsApp ya no deja escribirle')));
+    caja.appendChild(el('div', 'pregunta', c.pregunta || (app ? 'Lo que preguntó ya no está en la memoria de 24 horas: míralo en tu WhatsApp.'
+      : 'Lo que preguntó ya no está en la memoria de 24 horas.')));
+    if (!c.contestable) { return caja; }
+    var area = el('textarea'); area.maxLength = 600; area.placeholder = 'Tu respuesta, tal cual se la mandamos';
+    caja.appendChild(area);
+    var check = el('div', 'check');
+    var cb = el('input'); cb.type = 'checkbox'; cb.id = 'aprender-' + c.id;
+    var lb = el('label', '', 'Guardarla para la próxima vez'); lb.htmlFor = cb.id;
+    check.appendChild(cb); check.appendChild(lb); caja.appendChild(check);
+    var pregunta = el('input'); pregunta.maxLength = 300; pregunta.placeholder = 'A qué pregunta responde (en tus palabras)'; pregunta.className = 'oculto';
+    cb.addEventListener('change', function () { pregunta.className = cb.checked ? '' : 'oculto'; });
+    caja.appendChild(pregunta);
+    var fila = el('div', 'fila'); var d = el('div', 'corta'); var btn = el('button', '', 'Enviar al cliente'); btn.type = 'button';
+    var estado = el('p', 'estado'); estado.id = 'estado-consulta-' + c.id; estado.setAttribute('role', 'status');
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      llamar('POST', '/panel/api/consultas/' + encodeURIComponent(c.id) + '/respuesta',
+        { texto: area.value, aprender: cb.checked, pregunta: pregunta.value }, function (status, datos) {
+          btn.disabled = false;
+          if (status === 200) {
+            muestra(estado.id, 'Enviado.' + (cb.checked && !datos.aprendida ? ' No se ha podido guardar como aprendida: añádela abajo.' : ''));
+            setTimeout(function () { cargarConsultas(); cargarAprendidas(); }, 1200);
+          } else { muestra(estado.id, motivo(status, datos), true); }
+        });
+    });
+    d.appendChild(btn); fila.appendChild(d); caja.appendChild(fila); caja.appendChild(estado);
+    return caja;
+  }
+
+  // ---------------------------------------------------------------- aprendidas
+  function cargarAprendidas() {
+    llamar('GET', '/panel/api/aprendidas', null, function (status, datos) {
+      var cont = $('aprendidas');
+      cont.innerHTML = '';
+      if (status !== 200 || !datos) { cont.appendChild(el('p', 'vacio', motivo(status, datos))); return; }
+      if (!datos.aprendidas.length) { cont.appendChild(el('p', 'vacio', 'Todavía no hay ninguna.')); return; }
+      var t = el('table', 'textos'); var h = el('tr');
+      ['Pregunta', 'Respuesta', ''].forEach(function (c) { h.appendChild(el('th', '', c)); });
+      t.appendChild(h);
+      datos.aprendidas.forEach(function (a) {
+        var r = el('tr');
+        r.appendChild(el('td', '', a.pregunta)); r.appendChild(el('td', '', a.respuesta));
+        var td = el('td'); var btn = el('button', 'suave', 'Borrar'); btn.type = 'button';
+        btn.addEventListener('click', function () {
+          llamar('DELETE', '/panel/api/aprendidas/' + encodeURIComponent(a.id), null, function (status, datos) {
+            if (status === 200) { muestra('estado-aprendidas', 'Borrada.'); cargarAprendidas(); } else { muestra('estado-aprendidas', motivo(status, datos), true); }
+          });
+        });
+        td.appendChild(btn); r.appendChild(td); t.appendChild(r);
+      });
+      cont.appendChild(t);
+    });
+  }
+  function aprender() {
+    llamar('POST', '/panel/api/aprendidas', { pregunta: $('aprendida-pregunta').value, respuesta: $('aprendida-respuesta').value }, function (status, datos) {
+      if (status === 201) { $('aprendida-pregunta').value = ''; $('aprendida-respuesta').value = ''; muestra('estado-aprendidas', 'Guardada: el asistente la usa desde el siguiente mensaje.'); cargarAprendidas(); }
+      else { muestra('estado-aprendidas', motivo(status, datos), true); }
+    });
+  }
+
+  // ---------------------------------------------------------------- excluidos
+  function cargarExcluidos() {
+    llamar('GET', '/panel/api/excluidos', null, function (status, datos) {
+      var cont = $('excluidos');
+      cont.innerHTML = '';
+      if (status !== 200 || !datos) { cont.appendChild(el('p', 'vacio', motivo(status, datos))); return; }
+      if (!datos.excluidos.length) { cont.appendChild(el('p', 'vacio', 'El asistente contesta a todos.')); return; }
+      var t = el('table'); var h = el('tr');
+      ['Número', 'Desde', ''].forEach(function (c) { h.appendChild(el('th', '', c)); });
+      t.appendChild(h);
+      datos.excluidos.forEach(function (e) {
+        var r = el('tr');
+        r.appendChild(el('td', '', '…' + e.cifras)); r.appendChild(el('td', '', fecha(e.desde)));
+        var td = el('td'); var btn = el('button', 'suave', 'Volver a contestarle'); btn.type = 'button';
+        btn.addEventListener('click', function () {
+          llamar('DELETE', '/panel/api/excluidos/' + encodeURIComponent(e.contacto), null, function (status, datos) {
+            if (status === 200) { muestra('estado-excluidos', 'Hecho.'); cargarExcluidos(); } else { muestra('estado-excluidos', motivo(status, datos), true); }
+          });
+        });
+        td.appendChild(btn); r.appendChild(td); t.appendChild(r);
+      });
+      cont.appendChild(t);
+    });
+  }
+  function excluir() {
+    llamar('POST', '/panel/api/excluidos', { telefono: $('excluir-telefono').value }, function (status, datos) {
+      if (status === 201) { $('excluir-telefono').value = ''; muestra('estado-excluidos', 'Hecho: el asistente no le contesta.'); cargarExcluidos(); }
+      else { muestra('estado-excluidos', motivo(status, datos), true); }
+    });
+  }
+
+  // ---------------------------------------------------------------- arranque
+  $('pedir').addEventListener('click', pedirEnlace);
+  $('correo').addEventListener('keydown', function (e) { if (e.key === 'Enter') { pedirEnlace(); } });
+  $('correo').addEventListener('input', function () { clearTimeout(esperaEnlace); $('pedir').disabled = false; });
+  $('salir').addEventListener('click', function () { cerrarSesion(null); });
+  $('callar').addEventListener('click', function () { if ($('callado-hasta').value) { callar($('callado-hasta').value); } else { muestra('estado-asistente', 'Pon hasta cuándo.', true); } });
+  $('callar-3').addEventListener('click', function () { callarDias(3); });
+  $('callar-7').addEventListener('click', function () { callarDias(7); });
+  $('reactivar').addEventListener('click', reactivar);
+  $('bloquear').addEventListener('click', bloquear);
+  $('aprender').addEventListener('click', aprender);
+  $('excluir').addEventListener('click', excluir);
+  Array.prototype.forEach.call(document.querySelectorAll('.pestanas button'), function (b) {
+    b.addEventListener('click', function () {
+      tramo = b.dataset.tramo;
+      Array.prototype.forEach.call(document.querySelectorAll('.pestanas button'), function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      cargarCitas();
+    });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { refrescar(); } });
+  var enlace = (location.hash || '').slice(1);
+  if (enlace) {
+    history.replaceState(null, '', location.pathname);
+    canjear(enlace);
+  } else {
+    try { sesion = sessionStorage.getItem(CLAVE); } catch (e) { sesion = null; }
+    if (sesion) { abrirPanel(); } else { mostrarEntrada(null); }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+[
+  {
+    "evento": "mensaje_recibido",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "tipo": "texto",
+    "caracteres": 38,
+    "ts_meta": "2026-10-16T09:15:01.000Z",
+    "retraso_webhook_ms": 1481,
+    "duplicado": false
+  },
+  {
+    "evento": "mensaje_recibido",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": null,
+    "contacto": null,
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "tipo": "audio",
+    "caracteres": 0,
+    "ts_meta": null,
+    "retraso_webhook_ms": null,
+    "duplicado": true
+  }
+]

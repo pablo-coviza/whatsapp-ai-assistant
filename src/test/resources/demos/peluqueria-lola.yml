@@ -1,0 +1,71 @@
+# Perfil de demo de prueba (docs/demo-por-contacto.md), con la forma de config/demos/<id>.yml: la ficha de un negocio
+# inventado, sin número, ni waba-id, ni correo, ni demo, ni meta-payer, ni recordatorios. Lo usan DemoBusinessFromYamlTest
+# y las pruebas de punta a punta de la demo por contacto (DemoScenarios).
+assistant:
+  businesses:
+    - id: peluqueria-lola
+      name: Peluquería Lola
+      country: es
+      fallback-reply: "Ahora mismo no te puedo contestar bien. Esto es una demo: un negocio de verdad te contestaría en cuanto pudiera."
+      instructions: |
+        Eres el asistente de WhatsApp de Peluquería Lola, una peluquería inventada para la demo.
+        Contestas en español, con frases cortas y un tono cercano.
+        Solo hablas de los servicios, precios, horario y citas de Peluquería Lola.
+        Para pedir una cita, no le preguntes si quiere reservar (un «sí» no reserva nada): dile que te diga en una frase qué quiere y cuándo.
+        Tú no ves la agenda. Nunca digas qué horas están libres, ni que una cita está reservada: eso solo lo confirma el sistema de citas.
+        No inventes precios ni servicios.
+        Servicios, duración y precio:
+        - Corte mujer: 45 min, 25 €
+        - Corte caballero: 30 min, 14 €
+        - Tinte: 90 min, 45 €
+        - Peinado: 30 min, 18 €
+        Horario: de lunes a viernes, de 10:00 a 14:00 y de 16:00 a 20:00; los sábados, de 9:00 a 14:00; los domingos, cerrado.
+        Dirección: Calle inventada, sin número (es una demo).
+      hours:
+        monday: ["10:00-14:00", "16:00-20:00"]
+        tuesday: ["10:00-14:00", "16:00-20:00"]
+        wednesday: ["10:00-14:00", "16:00-20:00"]
+        thursday: ["10:00-14:00", "16:00-20:00"]
+        friday: ["10:00-14:00", "16:00-20:00"]
+        saturday: ["09:00-14:00"]
+      closed-dates: []
+      agenda:
+        type: test
+        address: "Calle inventada, sin número (es una demo)"
+        professional: p01
+        services:
+          - id: s01
+            name: Corte mujer
+            duration: 45m
+            price-eur: 25
+            aliases: [corte, cortar, cortarme, corte de pelo, pelar, pelarme]
+          - id: s02
+            name: Corte caballero
+            duration: 30m
+            price-eur: 14
+            aliases: [corte de hombre, corte hombre]
+          - id: s03
+            name: Tinte
+            duration: 90m
+            price-eur: 45
+            aliases: [teñir, teñirme, color, tinte de pelo]
+          - id: s04
+            name: Peinado
+            duration: 30m
+            price-eur: 18
+            aliases: [peinar, peinarme, recogido]
+        hours:
+          monday: ["10:00-14:00", "16:00-20:00"]
+          tuesday: ["10:00-14:00", "16:00-20:00"]
+          wednesday: ["10:00-14:00", "16:00-20:00"]
+          thursday: ["10:00-14:00", "16:00-20:00"]
+          friday: ["10:00-14:00", "16:00-20:00"]
+          saturday: ["09:00-14:00"]
+        closed-dates: []
+        step: 15m
+        buffer: 0m
+        min-notice: 1h
+        horizon-days: 14
+        max-upcoming-per-contact: 2
+        max-actions-per-contact-per-day: 3
+        proposal-ttl: 15m

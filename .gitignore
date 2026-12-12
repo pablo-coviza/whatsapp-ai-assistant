@@ -1,0 +1,27 @@
+target/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+application-local.yml
+*.env
+config/assistant-secrets.yml
+assistant-secrets.yml
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+# Audios: nunca en el repo (docs/voz/02-banco-guion.md). El banco de pruebas vive en ~/voz-banco/.
+*.opus
+*.ogg
+*.oga
+*.m4a
+*.mp3
+*.wav
+*.aac
+*.amr
+*.flac
+*.webm
+voz-banco/
+__pycache__/
+*.pyc

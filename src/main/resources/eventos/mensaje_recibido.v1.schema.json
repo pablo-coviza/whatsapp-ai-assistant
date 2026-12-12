@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asistente-whatsapp:eventos:mensaje_recibido:v1",
+  "title": "mensaje_recibido v1",
+  "description": "Un mensaje de cliente sacado de un webhook firmado. Se emite también para los reenvíos de Meta, marcados como duplicado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evento",
+    "schema_version",
+    "ts",
+    "app_version",
+    "entorno",
+    "negocio",
+    "contacto",
+    "ref_mensaje",
+    "tipo",
+    "caracteres",
+    "ts_meta",
+    "retraso_webhook_ms",
+    "duplicado"
+  ],
+  "properties": {
+    "evento": {
+      "const": "mensaje_recibido",
+      "description": "Nombre del evento."
+    },
+    "schema_version": {
+      "const": 1,
+      "description": "Versión del esquema. Un esquema publicado no cambia: se crea otra versión."
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$",
+      "description": "Cuándo se emitió, en UTC con milisegundos (RFC 3339)."
+    },
+    "app_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(-[A-Za-z][A-Za-z0-9.]{0,30})?$",
+      "description": "Versión de la aplicación (la del pom)."
+    },
+    "entorno": {
+      "enum": [
+        "dev",
+        "stg",
+        "prd"
+      ],
+      "description": "Entorno que lo emite."
+    },
+    "negocio": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,39}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Id del negocio (BusinessId). Null si el número no está registrado."
+    },
+    "contacto": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Seudónimo del contacto: HMAC(clave del negocio, teléfono + sal). Null si no se conoce el negocio."
+    },
+    "ref_mensaje": {
+      "type": "string",
+      "pattern": "^v[1-9][0-9]?:[A-Za-z0-9_-]{22}$",
+      "description": "Referencia del mensaje entrante: versión de clave + HMAC(wamid). Une todos los eventos de un mismo mensaje."
+    },
+    "tipo": {
+      "enum": [
+        "texto",
+        "audio",
+        "interactivo",
+        "imagen",
+        "otro"
+      ],
+      "description": "Tipo de mensaje."
+    },
+    "caracteres": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Longitud del texto en caracteres (0 si no es texto). Nunca el texto."
+    },
+    "ts_meta": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Timestamp de Meta del mensaje. Null si no venía legible."
+    },
+    "retraso_webhook_ms": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -600000,
+          "maximum": 99999999
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Llegada del webhook menos ts_meta. Null sin ts_meta. Puede ser negativo por desfase de relojes. Se satura en 99.999.999 ms (unas 27,7 h) para que nunca haya 9 dígitos seguidos en los logs; pasado eso el mensaje ya está fuera de la ventana."
+    },
+    "duplicado": {
+      "type": "boolean",
+      "description": "true si el mensaje ya se había procesado (reenvío de Meta)."
+    }
+  }
+}

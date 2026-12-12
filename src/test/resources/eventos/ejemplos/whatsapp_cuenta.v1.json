@@ -1,0 +1,74 @@
+[
+  {
+    "evento": "whatsapp_cuenta",
+    "ts": "2026-10-29T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "tipo": "partner_removed",
+    "motivo": "account_disconnected",
+    "iniciado_por": "user",
+    "resultado": "registrado"
+  },
+  {
+    "evento": "whatsapp_cuenta",
+    "ts": "2026-10-29T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "tipo": "account_offboarded",
+    "motivo": "companion_inactivity",
+    "iniciado_por": "system",
+    "resultado": "registrado"
+  },
+  {
+    "evento": "whatsapp_cuenta",
+    "ts": "2026-10-29T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "tipo": "account_reconnected",
+    "motivo": null,
+    "iniciado_por": null,
+    "resultado": "reanudado"
+  },
+  {
+    "evento": "whatsapp_cuenta",
+    "ts": "2026-10-29T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": null,
+    "tipo": "partner_removed",
+    "motivo": "otro",
+    "iniciado_por": "system",
+    "resultado": "sin_negocio"
+  },
+  {
+    "evento": "whatsapp_cuenta",
+    "ts": "2026-10-29T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": null,
+    "tipo": "account_offboarded",
+    "motivo": null,
+    "iniciado_por": null,
+    "resultado": "varios_negocios"
+  },
+  {
+    "evento": "whatsapp_cuenta",
+    "ts": "2026-10-29T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "tipo": "otro",
+    "motivo": null,
+    "iniciado_por": null,
+    "resultado": "ignorado"
+  }
+]

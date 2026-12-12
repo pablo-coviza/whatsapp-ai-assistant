@@ -1,0 +1,22 @@
+[
+  {
+    "evento": "aviso_negocio",
+    "ts": "2026-11-05T09:15:02.481Z",
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "schema_version": 1,
+    "tipo": "persona",
+    "resultado": "enviado"
+  },
+  {
+    "evento": "aviso_negocio",
+    "ts": "2026-11-05T09:15:02.481Z",
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-norte",
+    "schema_version": 1,
+    "tipo": "sin_atender",
+    "resultado": "error"
+  }
+]

@@ -1,0 +1,23 @@
+# Perfil de demo de prueba sin agenda (docs/demo-por-contacto.md), con la forma de config/demos/<id>.yml: una autoescuela
+# inventada, que no reserva citas. Lo usan las pruebas de punta a punta de la demo por contacto (DemoScenarios) para
+# comprobar que su saludo no invita a pedir una cita.
+assistant:
+  businesses:
+    - id: autoescuela-sol
+      name: Autoescuela Sol
+      country: es
+      fallback-reply: "Ahora mismo no te puedo contestar bien. Esto es una demo: un negocio de verdad te contestaría en cuanto pudiera."
+      instructions: |
+        Eres el asistente de WhatsApp de Autoescuela Sol, una autoescuela inventada para la demo.
+        Contestas en español, con frases cortas y un tono cercano.
+        Solo hablas de los permisos, los cursos, el horario y cómo apuntarse en Autoescuela Sol.
+        No inventes precios ni fechas de cursos: si no está aquí, di que eso se lo confirma la autoescuela.
+        Permisos: coche (B) y moto (A1 y A2). Curso de recuperación de puntos de 10 horas.
+        Horario: de lunes a viernes, de 9:00 a 20:00; los sábados, de 9:00 a 14:00; los domingos, cerrado.
+      hours:
+        monday: ["09:00-20:00"]
+        tuesday: ["09:00-20:00"]
+        wednesday: ["09:00-20:00"]
+        thursday: ["09:00-20:00"]
+        friday: ["09:00-20:00"]
+        saturday: ["09:00-14:00"]

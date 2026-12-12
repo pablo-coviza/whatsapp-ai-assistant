@@ -1,0 +1,67 @@
+[
+  {
+    "evento": "alta",
+    "ts": "2026-10-29T09:16:40.120Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "ventana",
+    "resultado": "cancelado",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 1
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-29T09:16:40.120Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "ventana",
+    "resultado": "error_meta",
+    "registrado": null,
+    "codigo_error_meta": 100,
+    "latencia_ms": 1
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-29T09:16:40.120Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "ventana",
+    "resultado": "error_meta",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 1
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-29T09:16:40.120Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": null,
+    "paso": "ventana",
+    "resultado": "cancelado",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 0
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-29T09:16:40.120Z",
+    "schema_version": 2,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "canje",
+    "resultado": "numero_de_otro_negocio",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 1380
+  }
+]

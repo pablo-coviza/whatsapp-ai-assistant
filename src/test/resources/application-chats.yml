@@ -1,0 +1,27 @@
+# Tres chats más en las pruebas de la puerta HTTP (WebChatScenarios): el de un cliente sin WhatsApp, el de Estudio Nora
+# (el negocio de WhatsApp de application-test.yml: su ficha y su presupuesto son los del negocio) y otro apagado y a
+# medias, que no debe existir. El de Pablo se enciende en cada prueba.
+assistant:
+  web-chats:
+    peluqueria-lola:
+      enabled: true
+      allowed-origins:
+        - https://peluquerialola.example
+      name: Peluquería Lola
+      instructions: Eres el asistente de la web de Peluquería Lola.
+      fallback-reply: "Lola: ahora no puedo contestar bien."
+      limit-reply: "Lola: por hoy no puedo contestar más."
+      max-message-chars: 300
+      max-history-turns: 4
+      max-history-turn-chars: 400
+      max-messages-per-ip-per-day: 3
+      max-messages-per-day: 1000000
+    estudio-nora:
+      enabled: true
+      allowed-origins:
+        - https://estudionora.example
+      max-messages-per-ip-per-day: 3
+      max-messages-per-day: 1000000
+    peluqueria-apagada:
+      allowed-origins:
+        - https://apagada.example

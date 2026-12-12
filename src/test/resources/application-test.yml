@@ -1,0 +1,31 @@
+spring:
+  main:
+    allow-bean-definition-overriding: true
+assistant:
+  storage:
+    type: memory
+  ai:
+    claude-vertex:
+      enabled: false
+    gemini-vertex:
+      enabled: false
+  whatsapp:
+    api-base-url: http://localhost:1
+    app-secret: secreto-de-prueba
+    verify-token: token-de-verificacion-de-prueba
+    access-tokens:
+      "1234567890": token-de-prueba
+  # Claves solo de prueba.
+  privacy:
+    lookup-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE=
+    message-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI=
+    message-key-version: 1
+    business-keys:
+      estudio-nora: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM=
+  businesses:
+    - id: estudio-nora
+      name: Estudio Nora
+      phone-number-id: "1234567890"
+      waba-id: "100000000000999"
+      fallback-reply: Ahora mismo no puedo contestarte, te escribimos en un rato.
+      instructions: Eres el asistente de Estudio Nora.

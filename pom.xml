@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.pablocoviza</groupId>
+    <artifactId>whatsapp-ai-assistant</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <name>whatsapp-ai-assistant</name>
+    <description>WhatsApp AI assistant for appointment-based small businesses</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- 2.x mientras Bedrock use Claude Haiku 4.5: el SDK 3.x manda la versión 2026-10-21 de la API, que Bedrock
+             solo acepta para Claude 4.7 en adelante (Anthropic, «API version migration»). Dependabot no propone la 3.x
+             (.github/dependabot.yml); a mano tampoco se sube hasta cambiar de modelo. Las tres piezas (core, vertex y
+             bedrock) van a la misma versión. -->
+        <anthropic.version>2.75.0</anthropic.version>
+        <google-genai.version>1.79.0</google-genai.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
+        <google-cloud-bom.version>26.91.0</google-cloud-bom.version>
+        <!-- El SDK de AWS lleva sus módulos (auth, sts, el cliente HTTP) a una sola versión, la de este BOM, que
+             Dependabot sube; va por delante de la que trae anthropic-java-bedrock y funciona con ella (lo prueba
+             ClaudeBedrockAdapterTest con el SDK real contra un servidor local). -->
+        <aws-sdk.version>2.57.6</aws-sdk.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.google.cloud</groupId>
+                <artifactId>libraries-bom</artifactId>
+                <version>${google-cloud-bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>${anthropic.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java-vertex</artifactId>
+            <version>${anthropic.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java-bedrock</artifactId>
+            <version>${anthropic.version}</version>
+        </dependency>
+        <!-- Plan B de la IA (infra/README.md, paso 19): el asistente cambia su token de Google por credenciales de AWS
+             de una hora (STS, AssumeRoleWithWebIdentity), sin claves fijas. El cliente HTTP de STS es siempre
+             url-connection-client (StsWebIdentityCredentials lo pone a mano, el que lleva el JDK): sts trae además
+             apache5-client y netty-nio-client en runtime, que aquí no se usan, engordan la imagen y suman CVE que
+             vigilar. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sts</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache5-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.genai</groupId>
+            <artifactId>google-genai</artifactId>
+            <version>${google-genai.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.cloud</groupId>
+            <artifactId>google-cloud-firestore</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Valida los eventos contra sus JSON Schema (docs/eventos-v1.md). Usa Jackson 3, como la app. -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>3.0.8</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

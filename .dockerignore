@@ -1,0 +1,5 @@
+# Al build de la imagen solo le llegan el pom y el código: ni secretos de
+# config/, ni infra, ni target/.
+*
+!pom.xml
+!src/

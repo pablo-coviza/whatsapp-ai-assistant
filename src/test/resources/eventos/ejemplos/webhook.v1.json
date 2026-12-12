@@ -1,0 +1,35 @@
+[
+  {
+    "evento": "webhook",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "resultado": "ok",
+    "bytes": 2143,
+    "mensajes": 1,
+    "estados": 0
+  },
+  {
+    "evento": "webhook",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "resultado": "sin_firma",
+    "bytes": null,
+    "mensajes": 0,
+    "estados": 0
+  },
+  {
+    "evento": "webhook",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "resultado": "demasiado_grande",
+    "bytes": null,
+    "mensajes": 0,
+    "estados": 0
+  }
+]

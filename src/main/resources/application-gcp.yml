@@ -1,0 +1,6 @@
+# Perfil de Cloud Run (SPRING_PROFILES_ACTIVE=gcp): logs JSON para Cloud
+# Logging, con la traza y los eventos v1 como campos de jsonPayload.
+logging:
+  structured:
+    format:
+      console: com.pablocoviza.assistant.infrastructure.logging.CloudLoggingFormatter

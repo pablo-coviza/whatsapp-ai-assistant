@@ -1,0 +1,1480 @@
+{
+ "origen": "https://monitoring.googleapis.com/$discovery/rest?version=v1",
+ "revision": "20261011",
+ "schemas": {
+  "Aggregation": {
+   "id": "Aggregation",
+   "properties": {
+    "alignmentPeriod": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "crossSeriesReducer": {
+     "enum": [
+      "REDUCE_NONE",
+      "REDUCE_MEAN",
+      "REDUCE_MIN",
+      "REDUCE_MAX",
+      "REDUCE_SUM",
+      "REDUCE_STDDEV",
+      "REDUCE_COUNT",
+      "REDUCE_COUNT_TRUE",
+      "REDUCE_COUNT_FALSE",
+      "REDUCE_FRACTION_TRUE",
+      "REDUCE_PERCENTILE_99",
+      "REDUCE_PERCENTILE_95",
+      "REDUCE_PERCENTILE_50",
+      "REDUCE_PERCENTILE_05"
+     ],
+     "type": "string"
+    },
+    "groupByFields": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "perSeriesAligner": {
+     "enum": [
+      "ALIGN_NONE",
+      "ALIGN_DELTA",
+      "ALIGN_RATE",
+      "ALIGN_INTERPOLATE",
+      "ALIGN_NEXT_OLDER",
+      "ALIGN_MIN",
+      "ALIGN_MAX",
+      "ALIGN_MEAN",
+      "ALIGN_COUNT",
+      "ALIGN_SUM",
+      "ALIGN_STDDEV",
+      "ALIGN_COUNT_TRUE",
+      "ALIGN_COUNT_FALSE",
+      "ALIGN_FRACTION_TRUE",
+      "ALIGN_PERCENTILE_99",
+      "ALIGN_PERCENTILE_95",
+      "ALIGN_PERCENTILE_50",
+      "ALIGN_PERCENTILE_05",
+      "ALIGN_PERCENT_CHANGE"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "AggregationFunction": {
+   "id": "AggregationFunction",
+   "properties": {
+    "parameters": {
+     "items": {
+      "$ref": "Parameter"
+     },
+     "type": "array"
+    },
+    "type": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "AlertChart": {
+   "id": "AlertChart",
+   "properties": {
+    "name": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Axis": {
+   "id": "Axis",
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "scale": {
+     "enum": [
+      "SCALE_UNSPECIFIED",
+      "LINEAR",
+      "LOG10"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Breakdown": {
+   "id": "Breakdown",
+   "properties": {
+    "aggregationFunction": {
+     "$ref": "AggregationFunction"
+    },
+    "column": {
+     "type": "string"
+    },
+    "limit": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "sortOrder": {
+     "enum": [
+      "SORT_ORDER_UNSPECIFIED",
+      "SORT_ORDER_NONE",
+      "SORT_ORDER_ASCENDING",
+      "SORT_ORDER_DESCENDING"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "ChartOptions": {
+   "id": "ChartOptions",
+   "properties": {
+    "displayHorizontal": {
+     "type": "boolean"
+    },
+    "mode": {
+     "enum": [
+      "MODE_UNSPECIFIED",
+      "COLOR",
+      "X_RAY",
+      "STATS"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "CollapsibleGroup": {
+   "id": "CollapsibleGroup",
+   "properties": {
+    "collapsed": {
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "Column": {
+   "id": "Column",
+   "properties": {
+    "weight": {
+     "format": "int64",
+     "type": "string"
+    },
+    "widgets": {
+     "items": {
+      "$ref": "Widget"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "ColumnLayout": {
+   "id": "ColumnLayout",
+   "properties": {
+    "columns": {
+     "items": {
+      "$ref": "Column"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "ColumnSettings": {
+   "id": "ColumnSettings",
+   "properties": {
+    "alignment": {
+     "enum": [
+      "CELL_ALIGNMENT_UNSPECIFIED",
+      "LEFT",
+      "CENTER",
+      "RIGHT"
+     ],
+     "type": "string"
+    },
+    "column": {
+     "type": "string"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "thresholds": {
+     "items": {
+      "$ref": "Threshold"
+     },
+     "type": "array"
+    },
+    "visible": {
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "ColumnSortingOptions": {
+   "id": "ColumnSortingOptions",
+   "properties": {
+    "column": {
+     "type": "string"
+    },
+    "direction": {
+     "enum": [
+      "SORT_ORDER_UNSPECIFIED",
+      "SORT_ORDER_NONE",
+      "SORT_ORDER_ASCENDING",
+      "SORT_ORDER_DESCENDING"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Dashboard": {
+   "id": "Dashboard",
+   "properties": {
+    "annotations": {
+     "$ref": "DashboardAnnotations"
+    },
+    "columnLayout": {
+     "$ref": "ColumnLayout"
+    },
+    "dashboardFilters": {
+     "items": {
+      "$ref": "DashboardFilter"
+     },
+     "type": "array"
+    },
+    "displayName": {
+     "type": "string"
+    },
+    "etag": {
+     "type": "string"
+    },
+    "gridLayout": {
+     "$ref": "GridLayout"
+    },
+    "labels": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    "mosaicLayout": {
+     "$ref": "MosaicLayout"
+    },
+    "name": {
+     "type": "string"
+    },
+    "rowLayout": {
+     "$ref": "RowLayout"
+    }
+   },
+   "type": "object"
+  },
+  "DashboardAnnotations": {
+   "id": "DashboardAnnotations",
+   "properties": {
+    "defaultResourceNames": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "eventAnnotations": {
+     "items": {
+      "$ref": "EventAnnotation"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "DashboardFilter": {
+   "id": "DashboardFilter",
+   "properties": {
+    "filterType": {
+     "enum": [
+      "FILTER_TYPE_UNSPECIFIED",
+      "RESOURCE_LABEL",
+      "METRIC_LABEL",
+      "USER_METADATA_LABEL",
+      "SYSTEM_METADATA_LABEL",
+      "GROUP",
+      "VALUE_ONLY"
+     ],
+     "type": "string"
+    },
+    "labelKey": {
+     "type": "string"
+    },
+    "stringArray": {
+     "$ref": "StringArray"
+    },
+    "stringArrayValue": {
+     "$ref": "StringArray"
+    },
+    "stringValue": {
+     "type": "string"
+    },
+    "templateVariable": {
+     "type": "string"
+    },
+    "timeSeriesQuery": {
+     "$ref": "TimeSeriesQuery"
+    },
+    "valueType": {
+     "enum": [
+      "VALUE_TYPE_UNSPECIFIED",
+      "STRING",
+      "STRING_ARRAY"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "DataSet": {
+   "id": "DataSet",
+   "properties": {
+    "breakdowns": {
+     "items": {
+      "$ref": "Breakdown"
+     },
+     "type": "array"
+    },
+    "dimensions": {
+     "items": {
+      "$ref": "Dimension"
+     },
+     "type": "array"
+    },
+    "legendTemplate": {
+     "type": "string"
+    },
+    "measures": {
+     "items": {
+      "$ref": "Measure"
+     },
+     "type": "array"
+    },
+    "minAlignmentPeriod": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "plotType": {
+     "enum": [
+      "PLOT_TYPE_UNSPECIFIED",
+      "LINE",
+      "STACKED_AREA",
+      "STACKED_BAR",
+      "HEATMAP"
+     ],
+     "type": "string"
+    },
+    "sort": {
+     "items": {
+      "$ref": "ColumnSortingOptions"
+     },
+     "type": "array"
+    },
+    "targetAxis": {
+     "enum": [
+      "TARGET_AXIS_UNSPECIFIED",
+      "Y1",
+      "Y2"
+     ],
+     "type": "string"
+    },
+    "timeSeriesQuery": {
+     "$ref": "TimeSeriesQuery"
+    }
+   },
+   "type": "object"
+  },
+  "Dimension": {
+   "id": "Dimension",
+   "properties": {
+    "column": {
+     "type": "string"
+    },
+    "columnType": {
+     "type": "string"
+    },
+    "floatBinSize": {
+     "format": "double",
+     "type": "number"
+    },
+    "maxBinCount": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "numericBinSize": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "sortColumn": {
+     "type": "string"
+    },
+    "sortOrder": {
+     "enum": [
+      "SORT_ORDER_UNSPECIFIED",
+      "SORT_ORDER_NONE",
+      "SORT_ORDER_ASCENDING",
+      "SORT_ORDER_DESCENDING"
+     ],
+     "type": "string"
+    },
+    "timeBinSize": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "xMax": {
+     "format": "double",
+     "type": "number"
+    },
+    "xMin": {
+     "format": "double",
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "Empty": {
+   "id": "Empty",
+   "properties": {},
+   "type": "object"
+  },
+  "ErrorReportingPanel": {
+   "id": "ErrorReportingPanel",
+   "properties": {
+    "projectNames": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "services": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "versions": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "EventAnnotation": {
+   "id": "EventAnnotation",
+   "properties": {
+    "displayName": {
+     "type": "string"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "eventType": {
+     "enum": [
+      "EVENT_TYPE_UNSPECIFIED",
+      "GKE_WORKLOAD_DEPLOYMENT",
+      "GKE_POD_CRASH",
+      "GKE_POD_UNSCHEDULABLE",
+      "GKE_CONTAINER_CREATION_FAILED",
+      "GKE_CLUSTER_CREATE_DELETE",
+      "GKE_CLUSTER_UPDATE",
+      "GKE_NODE_POOL_UPDATE",
+      "GKE_CLUSTER_AUTOSCALER",
+      "GKE_POD_AUTOSCALER",
+      "VM_TERMINATION",
+      "VM_GUEST_OS_ERROR",
+      "VM_START_FAILED",
+      "MIG_UPDATE",
+      "MIG_AUTOSCALER",
+      "CLOUD_RUN_DEPLOYMENT",
+      "CLOUD_SQL_FAILOVER",
+      "CLOUD_SQL_START_STOP",
+      "CLOUD_SQL_STORAGE",
+      "UPTIME_CHECK_FAILURE",
+      "CLOUD_ALERTING_ALERT",
+      "SERVICE_HEALTH_INCIDENT",
+      "SAP_BACKINT",
+      "SAP_AVAILABILITY",
+      "SAP_OPERATIONS",
+      "INTERCONNECT_MAINTENANCE_STARTED",
+      "INTERCONNECT_MAINTENANCE_COMPLETED",
+      "VPN_TRAFFIC_SELECTOR_NARROWING",
+      "VPN_MAINTENANCE"
+     ],
+     "type": "string"
+    },
+    "filter": {
+     "type": "string"
+    },
+    "resourceNames": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "FilterControl": {
+   "id": "FilterControl",
+   "properties": {
+    "templateVariable": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "GaugeView": {
+   "id": "GaugeView",
+   "properties": {
+    "lowerBound": {
+     "format": "double",
+     "type": "number"
+    },
+    "upperBound": {
+     "format": "double",
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "GridLayout": {
+   "id": "GridLayout",
+   "properties": {
+    "columns": {
+     "format": "int64",
+     "type": "string"
+    },
+    "widgets": {
+     "items": {
+      "$ref": "Widget"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "IncidentList": {
+   "id": "IncidentList",
+   "properties": {
+    "monitoredResources": {
+     "items": {
+      "$ref": "MonitoredResource"
+     },
+     "type": "array"
+    },
+    "policyNames": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "Interval": {
+   "id": "Interval",
+   "properties": {
+    "endTime": {
+     "format": "google-datetime",
+     "type": "string"
+    },
+    "startTime": {
+     "format": "google-datetime",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "LogsPanel": {
+   "id": "LogsPanel",
+   "properties": {
+    "filter": {
+     "type": "string"
+    },
+    "resourceNames": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "Measure": {
+   "id": "Measure",
+   "properties": {
+    "aggregationFunction": {
+     "$ref": "AggregationFunction"
+    },
+    "column": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "MonitoredResource": {
+   "id": "MonitoredResource",
+   "properties": {
+    "labels": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "type": "object"
+    },
+    "type": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "MosaicLayout": {
+   "id": "MosaicLayout",
+   "properties": {
+    "columns": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "tiles": {
+     "items": {
+      "$ref": "Tile"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "OpsAnalyticsQuery": {
+   "id": "OpsAnalyticsQuery",
+   "properties": {
+    "sql": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Parameter": {
+   "id": "Parameter",
+   "properties": {
+    "doubleValue": {
+     "format": "double",
+     "type": "number"
+    },
+    "intValue": {
+     "format": "int64",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "PickTimeSeriesFilter": {
+   "id": "PickTimeSeriesFilter",
+   "properties": {
+    "direction": {
+     "enum": [
+      "DIRECTION_UNSPECIFIED",
+      "TOP",
+      "BOTTOM"
+     ],
+     "type": "string"
+    },
+    "interval": {
+     "$ref": "Interval"
+    },
+    "numTimeSeries": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "rankingMethod": {
+     "enum": [
+      "METHOD_UNSPECIFIED",
+      "METHOD_MEAN",
+      "METHOD_MAX",
+      "METHOD_MIN",
+      "METHOD_SUM",
+      "METHOD_LATEST"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "PieChart": {
+   "id": "PieChart",
+   "properties": {
+    "chartType": {
+     "enum": [
+      "PIE_CHART_TYPE_UNSPECIFIED",
+      "PIE",
+      "DONUT"
+     ],
+     "type": "string"
+    },
+    "dataSets": {
+     "items": {
+      "$ref": "PieChartDataSet"
+     },
+     "type": "array"
+    },
+    "showLabels": {
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "PieChartDataSet": {
+   "id": "PieChartDataSet",
+   "properties": {
+    "dimensions": {
+     "items": {
+      "$ref": "Dimension"
+     },
+     "type": "array"
+    },
+    "measures": {
+     "items": {
+      "$ref": "Measure"
+     },
+     "type": "array"
+    },
+    "minAlignmentPeriod": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "sliceNameTemplate": {
+     "type": "string"
+    },
+    "timeSeriesQuery": {
+     "$ref": "TimeSeriesQuery"
+    }
+   },
+   "type": "object"
+  },
+  "RatioPart": {
+   "id": "RatioPart",
+   "properties": {
+    "aggregation": {
+     "$ref": "Aggregation"
+    },
+    "filter": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Row": {
+   "id": "Row",
+   "properties": {
+    "weight": {
+     "format": "int64",
+     "type": "string"
+    },
+    "widgets": {
+     "items": {
+      "$ref": "Widget"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "RowLayout": {
+   "id": "RowLayout",
+   "properties": {
+    "rows": {
+     "items": {
+      "$ref": "Row"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "Scorecard": {
+   "id": "Scorecard",
+   "properties": {
+    "blankView": {
+     "$ref": "Empty"
+    },
+    "breakdowns": {
+     "items": {
+      "$ref": "Breakdown"
+     },
+     "type": "array"
+    },
+    "dimensions": {
+     "items": {
+      "$ref": "Dimension"
+     },
+     "type": "array"
+    },
+    "gaugeView": {
+     "$ref": "GaugeView"
+    },
+    "measures": {
+     "items": {
+      "$ref": "Measure"
+     },
+     "type": "array"
+    },
+    "sparkChartView": {
+     "$ref": "SparkChartView"
+    },
+    "thresholds": {
+     "items": {
+      "$ref": "Threshold"
+     },
+     "type": "array"
+    },
+    "timeSeriesQuery": {
+     "$ref": "TimeSeriesQuery"
+    }
+   },
+   "type": "object"
+  },
+  "SectionHeader": {
+   "id": "SectionHeader",
+   "properties": {
+    "dividerBelow": {
+     "type": "boolean"
+    },
+    "subtitle": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "SingleViewGroup": {
+   "id": "SingleViewGroup",
+   "properties": {
+    "displayType": {
+     "enum": [
+      "DISPLAY_TYPE_UNSPECIFIED",
+      "DROPDOWN",
+      "TAB"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "SpanAttributeFilter": {
+   "id": "SpanAttributeFilter",
+   "properties": {
+    "key": {
+     "type": "string"
+    },
+    "value": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "SpanFilters": {
+   "id": "SpanFilters",
+   "properties": {
+    "apphubServices": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "apphubWorkloads": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "applicationIds": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "attributes": {
+     "items": {
+      "$ref": "SpanAttributeFilter"
+     },
+     "type": "array"
+    },
+    "displayNames": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "isRootSpan": {
+     "type": "boolean"
+    },
+    "kinds": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "maxDuration": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "minDuration": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "services": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "status": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "SparkChartView": {
+   "id": "SparkChartView",
+   "properties": {
+    "minAlignmentPeriod": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "sparkChartType": {
+     "enum": [
+      "SPARK_CHART_TYPE_UNSPECIFIED",
+      "SPARK_LINE",
+      "SPARK_BAR"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "StatisticalTimeSeriesFilter": {
+   "id": "StatisticalTimeSeriesFilter",
+   "properties": {
+    "numTimeSeries": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "rankingMethod": {
+     "enum": [
+      "METHOD_UNSPECIFIED",
+      "METHOD_CLUSTER_OUTLIER"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "StringArray": {
+   "id": "StringArray",
+   "properties": {
+    "values": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "TableDataSet": {
+   "id": "TableDataSet",
+   "properties": {
+    "minAlignmentPeriod": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "tableDisplayOptions": {
+     "$ref": "TableDisplayOptions"
+    },
+    "tableTemplate": {
+     "type": "string"
+    },
+    "timeSeriesQuery": {
+     "$ref": "TimeSeriesQuery"
+    }
+   },
+   "type": "object"
+  },
+  "TableDisplayOptions": {
+   "id": "TableDisplayOptions",
+   "properties": {
+    "shownColumns": {
+     "deprecated": true,
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "TemplateVariableCondition": {
+   "id": "TemplateVariableCondition",
+   "properties": {
+    "comparator": {
+     "enum": [
+      "COMPARATOR_UNSPECIFIED",
+      "REGEX_FULL_MATCH"
+     ],
+     "type": "string"
+    },
+    "templateVariable": {
+     "type": "string"
+    },
+    "templateVariableValue": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Text": {
+   "id": "Text",
+   "properties": {
+    "content": {
+     "type": "string"
+    },
+    "format": {
+     "enum": [
+      "FORMAT_UNSPECIFIED",
+      "MARKDOWN",
+      "RAW"
+     ],
+     "type": "string"
+    },
+    "style": {
+     "$ref": "TextStyle"
+    }
+   },
+   "type": "object"
+  },
+  "TextStyle": {
+   "id": "TextStyle",
+   "properties": {
+    "backgroundColor": {
+     "type": "string"
+    },
+    "fontSize": {
+     "enum": [
+      "FONT_SIZE_UNSPECIFIED",
+      "FS_EXTRA_SMALL",
+      "FS_SMALL",
+      "FS_MEDIUM",
+      "FS_LARGE",
+      "FS_EXTRA_LARGE"
+     ],
+     "type": "string"
+    },
+    "horizontalAlignment": {
+     "enum": [
+      "HORIZONTAL_ALIGNMENT_UNSPECIFIED",
+      "H_LEFT",
+      "H_CENTER",
+      "H_RIGHT"
+     ],
+     "type": "string"
+    },
+    "padding": {
+     "enum": [
+      "PADDING_SIZE_UNSPECIFIED",
+      "P_EXTRA_SMALL",
+      "P_SMALL",
+      "P_MEDIUM",
+      "P_LARGE",
+      "P_EXTRA_LARGE"
+     ],
+     "type": "string"
+    },
+    "pointerLocation": {
+     "enum": [
+      "POINTER_LOCATION_UNSPECIFIED",
+      "PL_TOP",
+      "PL_RIGHT",
+      "PL_BOTTOM",
+      "PL_LEFT",
+      "PL_TOP_LEFT",
+      "PL_TOP_RIGHT",
+      "PL_RIGHT_TOP",
+      "PL_RIGHT_BOTTOM",
+      "PL_BOTTOM_RIGHT",
+      "PL_BOTTOM_LEFT",
+      "PL_LEFT_BOTTOM",
+      "PL_LEFT_TOP"
+     ],
+     "type": "string"
+    },
+    "textColor": {
+     "type": "string"
+    },
+    "verticalAlignment": {
+     "enum": [
+      "VERTICAL_ALIGNMENT_UNSPECIFIED",
+      "V_TOP",
+      "V_CENTER",
+      "V_BOTTOM"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Threshold": {
+   "id": "Threshold",
+   "properties": {
+    "color": {
+     "enum": [
+      "COLOR_UNSPECIFIED",
+      "YELLOW",
+      "RED"
+     ],
+     "type": "string"
+    },
+    "direction": {
+     "enum": [
+      "DIRECTION_UNSPECIFIED",
+      "ABOVE",
+      "BELOW"
+     ],
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "targetAxis": {
+     "enum": [
+      "TARGET_AXIS_UNSPECIFIED",
+      "Y1",
+      "Y2"
+     ],
+     "type": "string"
+    },
+    "value": {
+     "format": "double",
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "Tile": {
+   "id": "Tile",
+   "properties": {
+    "height": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "widget": {
+     "$ref": "Widget"
+    },
+    "width": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "xPos": {
+     "format": "int32",
+     "type": "integer"
+    },
+    "yPos": {
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "TimeRange": {
+   "id": "TimeRange",
+   "properties": {
+    "absoluteWindow": {
+     "$ref": "Interval"
+    },
+    "relativeDuration": {
+     "format": "google-duration",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "TimeSeriesFilter": {
+   "id": "TimeSeriesFilter",
+   "properties": {
+    "aggregation": {
+     "$ref": "Aggregation"
+    },
+    "filter": {
+     "type": "string"
+    },
+    "pickTimeSeriesFilter": {
+     "$ref": "PickTimeSeriesFilter"
+    },
+    "secondaryAggregation": {
+     "$ref": "Aggregation"
+    },
+    "statisticalTimeSeriesFilter": {
+     "$ref": "StatisticalTimeSeriesFilter",
+     "deprecated": true
+    }
+   },
+   "type": "object"
+  },
+  "TimeSeriesFilterRatio": {
+   "id": "TimeSeriesFilterRatio",
+   "properties": {
+    "denominator": {
+     "$ref": "RatioPart"
+    },
+    "numerator": {
+     "$ref": "RatioPart"
+    },
+    "pickTimeSeriesFilter": {
+     "$ref": "PickTimeSeriesFilter"
+    },
+    "secondaryAggregation": {
+     "$ref": "Aggregation"
+    },
+    "statisticalTimeSeriesFilter": {
+     "$ref": "StatisticalTimeSeriesFilter",
+     "deprecated": true
+    }
+   },
+   "type": "object"
+  },
+  "TimeSeriesQuery": {
+   "id": "TimeSeriesQuery",
+   "properties": {
+    "opsAnalyticsQuery": {
+     "$ref": "OpsAnalyticsQuery"
+    },
+    "outputFullDuration": {
+     "type": "boolean"
+    },
+    "prometheusQuery": {
+     "type": "string"
+    },
+    "timeSeriesFilter": {
+     "$ref": "TimeSeriesFilter"
+    },
+    "timeSeriesFilterRatio": {
+     "$ref": "TimeSeriesFilterRatio"
+    },
+    "timeSeriesQueryLanguage": {
+     "type": "string"
+    },
+    "traceQuery": {
+     "$ref": "TraceQuery"
+    },
+    "unitOverride": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "TimeSeriesTable": {
+   "id": "TimeSeriesTable",
+   "properties": {
+    "columnSettings": {
+     "items": {
+      "$ref": "ColumnSettings"
+     },
+     "type": "array"
+    },
+    "dataSets": {
+     "items": {
+      "$ref": "TableDataSet"
+     },
+     "type": "array"
+    },
+    "metricVisualization": {
+     "enum": [
+      "METRIC_VISUALIZATION_UNSPECIFIED",
+      "NUMBER",
+      "BAR"
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "TraceQuery": {
+   "id": "TraceQuery",
+   "properties": {
+    "resourceContainer": {
+     "type": "string"
+    },
+    "spanDataValue": {
+     "enum": [
+      "SPAN_DATA_VALUE_UNSPECIFIED",
+      "SPAN_COUNT",
+      "SPAN_DURATION",
+      "SPAN_DURATION_PERCENTILES"
+     ],
+     "type": "string"
+    },
+    "spanFilters": {
+     "$ref": "SpanFilters"
+    }
+   },
+   "type": "object"
+  },
+  "Treemap": {
+   "id": "Treemap",
+   "properties": {
+    "dataSets": {
+     "items": {
+      "$ref": "TreemapDataSet"
+     },
+     "type": "array"
+    },
+    "treemapHierarchy": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "TreemapDataSet": {
+   "id": "TreemapDataSet",
+   "properties": {
+    "breakdowns": {
+     "items": {
+      "$ref": "Breakdown"
+     },
+     "type": "array"
+    },
+    "measures": {
+     "items": {
+      "$ref": "Measure"
+     },
+     "type": "array"
+    },
+    "timeSeriesQuery": {
+     "$ref": "TimeSeriesQuery"
+    }
+   },
+   "type": "object"
+  },
+  "VisibilityCondition": {
+   "id": "VisibilityCondition",
+   "properties": {
+    "templateVariableCondition": {
+     "$ref": "TemplateVariableCondition"
+    }
+   },
+   "type": "object"
+  },
+  "Widget": {
+   "id": "Widget",
+   "properties": {
+    "alertChart": {
+     "$ref": "AlertChart"
+    },
+    "blank": {
+     "$ref": "Empty"
+    },
+    "collapsibleGroup": {
+     "$ref": "CollapsibleGroup"
+    },
+    "errorReportingPanel": {
+     "$ref": "ErrorReportingPanel"
+    },
+    "filterControl": {
+     "$ref": "FilterControl"
+    },
+    "id": {
+     "type": "string"
+    },
+    "incidentList": {
+     "$ref": "IncidentList"
+    },
+    "logsPanel": {
+     "$ref": "LogsPanel"
+    },
+    "pieChart": {
+     "$ref": "PieChart"
+    },
+    "scorecard": {
+     "$ref": "Scorecard"
+    },
+    "sectionHeader": {
+     "$ref": "SectionHeader"
+    },
+    "singleViewGroup": {
+     "$ref": "SingleViewGroup"
+    },
+    "text": {
+     "$ref": "Text"
+    },
+    "timeRange": {
+     "$ref": "TimeRange"
+    },
+    "timeSeriesTable": {
+     "$ref": "TimeSeriesTable"
+    },
+    "title": {
+     "type": "string"
+    },
+    "treemap": {
+     "$ref": "Treemap"
+    },
+    "visibilityCondition": {
+     "$ref": "VisibilityCondition"
+    },
+    "xyChart": {
+     "$ref": "XyChart"
+    }
+   },
+   "type": "object"
+  },
+  "XyChart": {
+   "id": "XyChart",
+   "properties": {
+    "chartOptions": {
+     "$ref": "ChartOptions"
+    },
+    "dataSets": {
+     "items": {
+      "$ref": "DataSet"
+     },
+     "type": "array"
+    },
+    "thresholds": {
+     "items": {
+      "$ref": "Threshold"
+     },
+     "type": "array"
+    },
+    "timeshiftDuration": {
+     "format": "google-duration",
+     "type": "string"
+    },
+    "xAxis": {
+     "$ref": "Axis"
+    },
+    "y2Axis": {
+     "$ref": "Axis"
+    },
+    "yAxis": {
+     "$ref": "Axis"
+    }
+   },
+   "type": "object"
+  }
+ }
+}

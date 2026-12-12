@@ -1,0 +1,36 @@
+[
+  {
+    "evento": "whatsapp_envio",
+    "ts": "2026-10-21T09:15:02.481Z",
+    "schema_version": 4,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "stg",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "ref_salida": "v1:Pq9rT2uW5yZ8bC1eF4hJ7k",
+    "tipo": "texto",
+    "motivo": "fija_no_sabe",
+    "resultado": "aceptado",
+    "codigo_error_meta": null,
+    "latencia_ms": 310,
+    "dentro_ventana": true
+  },
+  {
+    "evento": "whatsapp_envio",
+    "ts": "2026-10-21T09:15:02.481Z",
+    "schema_version": 4,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "stg",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "ref_salida": "v1:Pq9rT2uW5yZ8bC1eF4hJ7k",
+    "tipo": "texto",
+    "motivo": "fija_validador",
+    "resultado": "aceptado",
+    "codigo_error_meta": null,
+    "latencia_ms": 310,
+    "dentro_ventana": true
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "evento": "whatsapp_estado",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "ref_salida": "v1:Pq9rT2uW5yZ8bC1eF4hJ7k",
+    "estado": "delivered",
+    "ts_meta": "2026-10-16T09:15:04.000Z",
+    "codigo_error_meta": null,
+    "facturable": false,
+    "categoria": "service",
+    "tipo_precio": "free_customer_service"
+  }
+]

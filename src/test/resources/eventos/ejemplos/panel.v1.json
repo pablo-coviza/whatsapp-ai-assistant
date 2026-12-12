@@ -1,0 +1,22 @@
+[
+  {
+    "evento": "panel",
+    "ts": "2026-10-21T09:15:02.481Z",
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "stg",
+    "negocio": "barberia-centro",
+    "schema_version": 1,
+    "accion": "bloqueo",
+    "resultado": "ok"
+  },
+  {
+    "evento": "panel",
+    "ts": "2026-10-21T09:15:02.481Z",
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "stg",
+    "negocio": null,
+    "schema_version": 1,
+    "accion": "enlace_pedido",
+    "resultado": "rechazado"
+  }
+]

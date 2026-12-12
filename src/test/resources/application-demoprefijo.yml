@@ -1,0 +1,28 @@
+# Solo para DemoSettingsConfigTest: con demo por contacto, un negocio de las fichas no puede llamarse «demo-…», porque
+# sería el id de un negocio virtual. Una lista de YAML se sustituye entera, no se mezcla: se repite Nora.
+assistant:
+  privacy:
+    business-keys:
+      barberia-norte: BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY=
+      demo-sorpresa: CAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKQ==
+  whatsapp:
+    access-tokens:
+      "1234567892": token-de-prueba-norte
+      "1234567893": token-de-prueba-sorpresa
+  businesses:
+    - id: estudio-nora
+      name: Estudio Nora
+      phone-number-id: "1234567890"
+      fallback-reply: Ahora mismo no puedo contestarte, te escribimos en un rato.
+      instructions: Eres el asistente de Estudio Nora.
+    - id: barberia-norte
+      name: Barbería Norte
+      demo: true
+      phone-number-id: "1234567892"
+      fallback-reply: Esto es una demo.
+      instructions: Eres el asistente de Barbería Norte.
+    - id: demo-sorpresa
+      name: Demo Sorpresa
+      phone-number-id: "1234567893"
+      fallback-reply: Esto no debería arrancar.
+      instructions: Eres el asistente de Demo Sorpresa.

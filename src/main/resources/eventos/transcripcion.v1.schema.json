@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asistente-whatsapp:eventos:transcripcion:v1",
+  "title": "transcripcion v1",
+  "description": "Lo que pasó con el audio de un cliente en la etapa de voz (docs/voz/03-diseno.md, apartados 5 y 6): si se transcribió, o por qué no, con su duración, lo facturado, el idioma detectado, lo que tardó y lo que costó. Como mucho uno por mensaje de audio, y solo con la voz encendida para ese negocio; no hay evento si el audio se quedó antes (duplicado, pausa, callado, presupuesto cortado). Sin el texto, sin el id del medio y sin el seudónimo del contacto: al emitirlo no se sabe si el audio toca un tema de salud (I10). Se une a los demás eventos del mensaje por ref_mensaje.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evento",
+    "schema_version",
+    "ts",
+    "app_version",
+    "entorno",
+    "negocio",
+    "ref_mensaje",
+    "resultado",
+    "nota_de_voz",
+    "duracion_s",
+    "segundos_facturados",
+    "idioma",
+    "ms_descarga",
+    "ms_transcripcion",
+    "coste_usd_micros",
+    "coste_sin_sumar",
+    "bytes"
+  ],
+  "properties": {
+    "evento": {
+      "const": "transcripcion",
+      "description": "Nombre del evento."
+    },
+    "schema_version": {
+      "const": 1,
+      "description": "Versión del esquema. Un esquema publicado no cambia: se crea otra versión."
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$",
+      "description": "Cuándo se emitió, en UTC con milisegundos (RFC 3339)."
+    },
+    "app_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(-[A-Za-z][A-Za-z0-9.]{0,30})?$",
+      "description": "Versión de la aplicación (la del pom)."
+    },
+    "entorno": {
+      "enum": [
+        "dev",
+        "stg",
+        "prd"
+      ],
+      "description": "Entorno que lo emite."
+    },
+    "negocio": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,39}$",
+      "description": "Id del negocio (BusinessId); en una demo, demo-<id>."
+    },
+    "ref_mensaje": {
+      "type": "string",
+      "pattern": "^v[1-9][0-9]?:[A-Za-z0-9_-]{22}$",
+      "description": "Referencia del mensaje entrante: versión de clave + HMAC(wamid). Une todos los eventos de un mismo mensaje."
+    },
+    "resultado": {
+      "enum": [
+        "ok",
+        "vacia",
+        "formato",
+        "tope_voz_mes",
+        "tope_contacto",
+        "tope_demo",
+        "sin_reserva",
+        "descarga_fallida",
+        "demasiado_grande",
+        "demasiado_largo",
+        "sin_plazo",
+        "transcripcion_fallida",
+        "transcripcion_sin_respuesta"
+      ],
+      "description": "Cómo acabó. ok: transcrito. vacia: transcrito, pero sin texto. formato: no es OGG con Opus, o no es un OGG que se pueda leer. tope_voz_mes, tope_contacto y tope_demo: un tope de voz lo paró antes de descargar. sin_reserva: el almacén falló al reservar. descarga_fallida: Meta no dio el audio (también el error 131052 en un audio). demasiado_grande: pesa más del tope. demasiado_largo: dura más del tope. sin_plazo: no hubo turno o se acabó el plazo antes de llamar a la transcripción. transcripcion_fallida: el proveedor contestó con un error. transcripcion_sin_respuesta: el proveedor no contestó a tiempo."
+    },
+    "nota_de_voz": {
+      "type": "boolean",
+      "description": "El campo voice del audio: true si se grabó como nota de voz en WhatsApp, false si es un audio reenviado o un fichero. No decide nada."
+    },
+    "duracion_s": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Duración leída del propio fichero, en segundos. Null si no se llegó a descargar o no se pudo leer."
+    },
+    "segundos_facturados": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Segundos que factura el proveedor por la transcripción. Null si no hubo transcripción."
+    },
+    "idioma": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Idioma que detectó el proveedor (es-es, ca-es), en minúsculas. Null si no lo dijo o no hubo transcripción."
+    },
+    "ms_descarga": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999999
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Lo que tardó la descarga del audio, las dos llamadas a Meta. Null si no se intentó."
+    },
+    "ms_transcripcion": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999999
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Lo que tardó la transcripción, con sus reintentos. Null si no se intentó."
+    },
+    "coste_usd_micros": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Coste de la transcripción: los segundos facturados, más 60 s por cada llamada que salió y se quedó sin respuesta (puede haberse cobrado), por el precio. 0 si no se llamó."
+    },
+    "coste_sin_sumar": {
+      "type": "boolean",
+      "description": "true si ese coste no llegó a sumarse al mes del negocio porque el almacén falló al apuntarlo."
+    },
+    "bytes": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999999
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Tamaño del audio descargado. Null si no se descargó entero."
+    }
+  }
+}

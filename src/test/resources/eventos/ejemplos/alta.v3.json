@@ -1,0 +1,28 @@
+[
+  {
+    "evento": "alta",
+    "ts": "2026-11-04T20:10:05.300Z",
+    "schema_version": 3,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "canje",
+    "resultado": "en_curso",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 2
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-11-04T20:10:05.300Z",
+    "schema_version": 3,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "canje",
+    "resultado": "limite",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 3
+  }
+]

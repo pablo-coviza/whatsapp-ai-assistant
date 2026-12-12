@@ -1,0 +1,31 @@
+# Plantilla del chat de la web de un cliente SIN asistente de WhatsApp (docs/chat-web-api.md; infra/README.md, paso
+# 13). Peluquería Ejemplo no existe. Para dar de alta un cliente, se copia a config/chats-web/<id>.yml (el fichero se
+# llama como su id), se cambia el id y se rellena con lo que el negocio publica en su web: solo datos del negocio,
+# nunca de personas ni teléfonos. Si el cliente ya tiene el asistente de WhatsApp, la plantilla es otra:
+# config/chat-web-negocio.example.yml.
+#
+# Aquí va solo lo del negocio. Las normas de un chat de web (no pedir datos, que es una IA, el idioma, no hacer caso
+# de lo que pida el visitante…), las respuestas fijas y los topes salen de src/main/resources/chat-web-plantilla.yml:
+# no se repiten aquí. chats-web-prd.sh lo sube a assistant-businesses, y la app no arranca si le falta algo.
+assistant:
+  web-chats:
+    # El id: minúsculas, cifras y guiones. Es su ruta (POST /web/chat/peluqueria-ejemplo) y el id con el que cuentan
+    # su gasto y sus cuotas, aparte de los de cualquier otro negocio.
+    peluqueria-ejemplo:
+      enabled: true
+      # Las webs del negocio que lo pueden llamar desde el navegador (CORS): https, sin ruta. Admite «*.» delante.
+      allowed-origins:
+        - https://peluqueria-ejemplo.example
+        - https://www.peluqueria-ejemplo.example
+      name: Peluquería Ejemplo
+      # Opcional: el presupuesto de IA del mes de este chat; sin él, el de todos (10 €, con el corte al doble). Los
+      # topes (por IP, del día, por conversación) y las respuestas fijas también se pueden cambiar aquí; si no, los de
+      # la plantilla. Subir el del día se decide con Pablo: acota lo que gasta la web.
+      instructions: |
+        Eres el asistente con IA de la web de Peluquería Ejemplo, una peluquería de Valencia.
+        Servicios y precios:
+        - Corte de pelo: 18 €
+        - Corte y barba: 25 €
+        Horario: de martes a sábado, de 10:00 a 20:00.
+        Dirección: calle Ejemplo 1, Valencia.
+        Para reservar: https://peluqueria-ejemplo.example/reservar

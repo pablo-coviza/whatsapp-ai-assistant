@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asistente-whatsapp:eventos:atencion:v10",
+  "title": "atencion v10",
+  "description": "El resultado final de un mensaje. Exactamente uno por mensaje_recibido, emitido en un finally (invariante I12). Igual que v9 más las notas de voz entrantes (docs/voz/03-diseno.md): el campo origen (audio si el mensaje entró en la etapa de voz, es decir, un audio con la voz encendida para ese negocio, se transcribiera o no; texto en todo lo demás), el campo coste_voz_usd_micros (el coste de transcribir, aparte del de la IA) y los motivos medio_fallido (Meta no pudo descargar un medio que no es un audio, error 131052), audio_no_admitido (no es OGG con Opus), audio_tope (un tope de voz: el del mes del negocio, el del contacto o el de la demo), audio_fallido (no se pudo descargar o transcribir), audio_largo (dura o pesa más del tope), audio_vacio y audio_no_sabe (no se entendió, o la IA no lo sabe: se le pide que lo escriba), audio_repetido (otro audio no entendido justo después de pedírselo: silencio) y audio_baja (pidió la baja de los recordatorios por audio). Se emite con v10 con esos motivos y, con cualquier motivo, cuando origen es audio; lo demás sigue en su versión: numero_desconectado y demo_saludo en v9, excluido y callado en v8, agenda_caida en v7, queja, insulto y salud en v6, no_sabe, validador y los campos del validador en v5, persona en v4, cita en v3, pausa_negocio en v2 y los demás en v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evento",
+    "schema_version",
+    "ts",
+    "app_version",
+    "entorno",
+    "negocio",
+    "contacto",
+    "ref_mensaje",
+    "resultado",
+    "motivo",
+    "eslabon",
+    "proveedor",
+    "modo",
+    "intentos_ia",
+    "latencia_ms",
+    "coste_ia_usd_micros",
+    "respuestas_mes",
+    "aviso_ia",
+    "ficha_version",
+    "prompt_version",
+    "error_clase",
+    "bloqueos_validador",
+    "regla_validador",
+    "origen",
+    "coste_voz_usd_micros"
+  ],
+  "properties": {
+    "evento": {
+      "const": "atencion",
+      "description": "Nombre del evento."
+    },
+    "schema_version": {
+      "const": 10,
+      "description": "Versión del esquema. Un esquema publicado no cambia: se crea otra versión."
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$",
+      "description": "Cuándo se emitió, en UTC con milisegundos (RFC 3339)."
+    },
+    "app_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(-[A-Za-z][A-Za-z0-9.]{0,30})?$",
+      "description": "Versión de la aplicación (la del pom)."
+    },
+    "entorno": {
+      "enum": [
+        "dev",
+        "stg",
+        "prd"
+      ],
+      "description": "Entorno que lo emite."
+    },
+    "negocio": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,39}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Id del negocio (BusinessId). Null si el número no está registrado."
+    },
+    "contacto": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Seudónimo del contacto: HMAC(clave del negocio, teléfono + sal). Null si no se conoce el negocio o si el motivo es salud."
+    },
+    "ref_mensaje": {
+      "type": "string",
+      "pattern": "^v[1-9][0-9]?:[A-Za-z0-9_-]{22}$",
+      "description": "Referencia del mensaje entrante: versión de clave + HMAC(wamid). Une todos los eventos de un mismo mensaje."
+    },
+    "resultado": {
+      "enum": [
+        "respondido",
+        "fija",
+        "traspaso",
+        "silenciado",
+        "ignorado"
+      ],
+      "description": "Qué se hizo, como el contador atencion{} del plan. traspaso con motivo persona sí lleva envío: el texto fijo al cliente. traspaso con motivo queja, insulto o salud también: el texto fijo de ese motivo."
+    },
+    "motivo": {
+      "enum": [
+        "ia",
+        "ia_caida",
+        "tipo_no_soportado",
+        "fuera_de_ventana",
+        "sin_timestamp",
+        "limite_diario",
+        "presupuesto_agotado",
+        "duplicado",
+        "numero_no_registrado",
+        "error",
+        "pausa_negocio",
+        "cita",
+        "persona",
+        "no_sabe",
+        "validador",
+        "queja",
+        "insulto",
+        "salud",
+        "agenda_caida",
+        "excluido",
+        "callado",
+        "numero_desconectado",
+        "demo_saludo",
+        "medio_fallido",
+        "audio_no_admitido",
+        "audio_tope",
+        "audio_fallido",
+        "audio_largo",
+        "audio_vacio",
+        "audio_no_sabe",
+        "audio_repetido",
+        "audio_baja"
+      ],
+      "description": "Por qué. Lista cerrada."
+    },
+    "eslabon": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Eslabón que contestó (1, 2 o 3). Null si no contestó la IA."
+    },
+    "proveedor": {
+      "enum": [
+        "claude-vertex",
+        "gemini-vertex",
+        "claude-bedrock",
+        null
+      ],
+      "description": "Proveedor que contestó. Null si no contestó la IA."
+    },
+    "modo": {
+      "enum": [
+        "normal",
+        "corto",
+        null
+      ],
+      "description": "Modo de respuesta por presupuesto. Null si no se llegó a decidir."
+    },
+    "intentos_ia": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Eventos ia_intento de este mensaje."
+    },
+    "latencia_ms": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Desde ts_meta hasta que Meta aceptó el envío. Null si no hubo envío o no había ts_meta."
+    },
+    "coste_ia_usd_micros": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Suma del coste de los intentos de IA de este mensaje. No incluye el de la voz."
+    },
+    "respuestas_mes": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Respuestas del negocio en el mes tras esta (para el tramo gratis de Meta). Null si no hubo envío."
+    },
+    "aviso_ia": {
+      "type": "boolean",
+      "description": "true si esta respuesta llevaba el aviso de IA de la primera conversación (I14)."
+    },
+    "ficha_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{11}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Huella de la ficha del negocio (8 bytes en base64url). Null mientras la ficha no tenga versión."
+    },
+    "prompt_version": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{11}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Huella del prompt (8 bytes en base64url). Null mientras no tenga versión."
+    },
+    "error_clase": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z_$][A-Za-z0-9_$.]{0,199}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Clase de la excepción si motivo es error. Nunca su mensaje."
+    },
+    "bloqueos_validador": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Respuestas de la IA que paró el validador (ReplyGuard) en este mensaje: 0, 1 o 2."
+    },
+    "regla_validador": {
+      "enum": [
+        "importe",
+        "enlace",
+        "telefono",
+        null
+      ],
+      "description": "La última regla que rompió una respuesta parada: un importe, un enlace o un teléfono que no están en la ficha. Null si no paró ninguna."
+    },
+    "origen": {
+      "enum": [
+        "texto",
+        "audio"
+      ],
+      "description": "De dónde vino lo que se atendió: audio si el mensaje era un audio y la voz estaba encendida para ese negocio (se transcribiera o no); texto en todo lo demás (lo escrito, un botón pulsado y un audio con la voz apagada)."
+    },
+    "coste_voz_usd_micros": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Coste de transcribir el audio de este mensaje. 0 si no se llamó a la transcripción."
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asistente-whatsapp:eventos:chat_web:v2",
+  "title": "chat_web v2",
+  "description": "Un mensaje de un chat de la web, con cómo acabó. Uno por mensaje, también si algo falla. Sin texto, IP ni id de conversación. Igual que v1 más el validador de respuestas (ReplyGuard): el motivo validador (paró dos respuestas de la IA y salió la respuesta fija) y los campos bloqueos_validador y regla_validador. Se emite con v2 cuando el motivo es validador o el validador paró alguna respuesta; el resto sigue en v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evento",
+    "schema_version",
+    "ts",
+    "app_version",
+    "entorno",
+    "negocio",
+    "conversacion",
+    "ref_mensaje",
+    "resultado",
+    "motivo",
+    "eslabon",
+    "proveedor",
+    "modo",
+    "intentos_ia",
+    "caracteres",
+    "turnos_historial",
+    "latencia_ms",
+    "coste_ia_usd_micros",
+    "error_clase",
+    "bloqueos_validador",
+    "regla_validador"
+  ],
+  "properties": {
+    "evento": {
+      "const": "chat_web",
+      "description": "Nombre del evento."
+    },
+    "schema_version": {
+      "const": 2,
+      "description": "Versión del esquema. Un esquema publicado no cambia: se crea otra versión."
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$",
+      "description": "Cuándo se emitió, en UTC con milisegundos (RFC 3339)."
+    },
+    "app_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(-[A-Za-z][A-Za-z0-9.]{0,30})?$",
+      "description": "Versión de la aplicación (la del pom)."
+    },
+    "entorno": {
+      "enum": [
+        "dev",
+        "stg",
+        "prd"
+      ],
+      "description": "Entorno que lo emite."
+    },
+    "negocio": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,39}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Id con el que cuenta el gasto del chat de la web (pablo-coviza)."
+    },
+    "conversacion": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{22}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Seudónimo de la conversación: HMAC(clave de búsqueda, id aleatorio de la pestaña). Null si falló antes de calcularlo."
+    },
+    "ref_mensaje": {
+      "type": "string",
+      "pattern": "^v[1-9][0-9]?:[A-Za-z0-9_-]{22}$",
+      "description": "Referencia del mensaje: versión de clave + HMAC de un id aleatorio. Une este evento con sus ia_intento."
+    },
+    "resultado": {
+      "enum": [
+        "respondido",
+        "fija",
+        "limite",
+        "error"
+      ],
+      "description": "Qué se contestó: la IA, la respuesta fija, la de una cuota pasada, o nada por un error."
+    },
+    "motivo": {
+      "enum": [
+        "ia",
+        "ia_caida",
+        "presupuesto_agotado",
+        "limite_conversacion",
+        "limite_ip",
+        "limite_dia",
+        "error",
+        "validador"
+      ],
+      "description": "Por qué."
+    },
+    "eslabon": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Eslabón que contestó (1, 2 o 3). Null si no contestó la IA."
+    },
+    "proveedor": {
+      "enum": [
+        "claude-vertex",
+        "gemini-vertex",
+        "claude-bedrock",
+        null
+      ],
+      "description": "Proveedor que contestó. Null si no contestó la IA."
+    },
+    "modo": {
+      "enum": [
+        "normal",
+        "corto",
+        null
+      ],
+      "description": "Modo de respuesta por presupuesto. Null si no se llegó a decidir."
+    },
+    "intentos_ia": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Eventos ia_intento de este mensaje."
+    },
+    "caracteres": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999,
+      "description": "Longitud del mensaje. Nunca el texto."
+    },
+    "turnos_historial": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "Turnos de conversación anterior que mandó el navegador."
+    },
+    "latencia_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999999,
+      "description": "Desde que llegó la petición hasta tener la respuesta."
+    },
+    "coste_ia_usd_micros": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Suma del coste de los intentos de IA de este mensaje."
+    },
+    "error_clase": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z_$][A-Za-z0-9_$.]{0,199}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Clase de la excepción si motivo es error. Nunca su mensaje."
+    },
+    "bloqueos_validador": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Respuestas de la IA que paró el validador (ReplyGuard) en este mensaje: 0, 1 o 2."
+    },
+    "regla_validador": {
+      "enum": [
+        "importe",
+        "enlace",
+        "telefono",
+        null
+      ],
+      "description": "La última regla que rompió una respuesta parada: un importe, un enlace o un teléfono que no están en la ficha. Null si no paró ninguna."
+    }
+  }
+}

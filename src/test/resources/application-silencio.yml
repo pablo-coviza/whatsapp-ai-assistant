@@ -1,0 +1,10 @@
+# Solo para SilenceAfterBusinessReplyConfigTest: el mismo negocio de application-test.yml, con su silencio
+# tras la respuesta del negocio tomado de test.silence (una lista de YAML se sustituye entera, no se mezcla).
+assistant:
+  businesses:
+    - id: estudio-nora
+      name: Estudio Nora
+      phone-number-id: "1234567890"
+      fallback-reply: Ahora mismo no puedo contestarte, te escribimos en un rato.
+      instructions: Eres el asistente de Estudio Nora.
+      silence-after-business-reply: ${test.silence}

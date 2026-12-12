@@ -1,0 +1,67 @@
+[
+  {
+    "evento": "alta",
+    "ts": "2026-10-28T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "comprobar",
+    "resultado": "ok",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 3
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-28T09:16:40.120Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "canje",
+    "resultado": "ok",
+    "registrado": true,
+    "codigo_error_meta": null,
+    "latencia_ms": 2840
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-28T09:16:40.120Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "canje",
+    "resultado": "ok",
+    "registrado": false,
+    "codigo_error_meta": 133016,
+    "latencia_ms": 2840
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-28T09:16:40.120Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "paso": "canje",
+    "resultado": "canje_fallido",
+    "registrado": null,
+    "codigo_error_meta": 100,
+    "latencia_ms": 410
+  },
+  {
+    "evento": "alta",
+    "ts": "2026-10-28T09:16:40.120Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": null,
+    "paso": "comprobar",
+    "resultado": "invitacion_invalida",
+    "registrado": null,
+    "codigo_error_meta": null,
+    "latencia_ms": 1
+  }
+]

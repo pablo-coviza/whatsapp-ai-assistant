@@ -1,0 +1,314 @@
+# Secretos y negocios van en dos ficheros aparte, cada uno montado desde su
+# secreto de Secret Manager en Cloud Run. Nunca en este fichero ni en el repo.
+# Ejemplos: config/assistant-secrets.example.yml (solo credenciales) y
+# config/assistant-businesses.example.yml (negocios y fichas).
+spring:
+  application:
+    name: asistente-whatsapp
+  config:
+    import:
+      - optional:file:${ASSISTANT_SECRETS_FILE:/secrets/assistant-secrets.yml}
+      - optional:file:${ASSISTANT_BUSINESSES_FILE:/negocios/assistant-businesses.yml}
+      # El chat de la web de Pablo: no es secreto, va en la imagen. Apagado si no se enciende con WEB_CHAT_ENABLED.
+      - classpath:chat-web.yml
+      # Lo común a los chats de la web de los clientes: sus normas y sus topes por defecto.
+      - classpath:chat-web-plantilla.yml
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+assistant:
+  zone: Europe/Madrid
+  # Eventos v1 (docs/eventos-v1.md): la versión sale del pom al compilar.
+  telemetry:
+    app-version: "@project.version@"
+    environment: ${ASSISTANT_ENV:dev}
+  # Avisos por correo con Scaleway Transactional Email (fr-par, dominio con
+  # SPF, DKIM y DMARC verificados). secret-key, project-id y operator-address
+  # van en assistant-secrets.yml; el correo de cada negocio, en su ficha.
+  email:
+    enabled: ${ASSISTANT_EMAIL_ENABLED:false}
+    api-base-url: https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par
+    from-address: avisos@avisos.pablocoviza.com
+  # Meta reintenta un webhook hasta 7 días: 8 días contados desde su timestamp.
+  processed-message-retention: 8d
+  # Coexistencia: cuánto se calla el asistente con un contacto después de que el negocio
+  # le conteste a mano desde su app. Cada negocio puede cambiarlo (0 lo desactiva; máximo 7 días).
+  silence-after-business-reply: 12h
+  storage:
+    # firestore en producción: contadores compartidos entre instancias.
+    # memory solo para desarrollo o una única instancia.
+    type: ${ASSISTANT_STORAGE:firestore}
+    firestore:
+      project: ${GCP_PROJECT:}
+      database-id: ${FIRESTORE_DATABASE:(default)}
+  quotas:
+    max-messages-per-contact-per-day: 30
+    # Presupuesto variable por negocio (decidido el 16/10): el uso normal estimado es de menos de 1 € al
+    # mes, así que 10 € es un techo contra abusos, no un gasto previsto. Revisar con datos reales.
+    monthly-budget-eur: 10
+    alert-percent: 80
+    # Tope duro: al 200 % del presupuesto (20 €), sin IA hasta el día 1: respuesta fija
+    # del negocio y un aviso al negocio y a Pablo. Peor caso: margen del 71 % sobre 70 €.
+    hard-cut-percent: 200
+  chain:
+    retries-first-provider: 1
+    failures-to-open: 3
+    open-duration: 5m
+    request-timeout: 8s
+  reply:
+    max-output-tokens: 400
+    short-max-output-tokens: 150
+    unsupported-type-reply: "Solo sé leer mensajes escritos. ¿Me lo escribes? Te contesto al momento."
+    # Aviso de IA (I14), delante de la primera respuesta a cada contacto. {negocio}: su nombre.
+    # Opción B de Pablo (17/10) con «con IA»: el art. 50.1 del Reglamento de IA pide que el cliente sepa
+    # que habla con un sistema de IA; «asistente virtual» a secas es ambiguo.
+    ai-notice: "Hola, soy el asistente virtual con IA de {negocio}. Si prefieres que te conteste una persona, escribe PERSONA."
+    # Lo que se contesta a quien pasa al negocio antes de callarse con él y avisar al negocio (plan C4,
+    # docs/plan-recepcionista.md): {negocio} es su nombre y {cuando}, antes de qué hora le escribe una persona según el
+    # horario de la ficha (« Te escriben hoy antes de las 14:00.», con su espacio; nada si la ficha no tiene horario).
+    # handoff-reply: a quien escribe PERSONA, pide hablar con alguien o escribe con malas formas.
+    handoff-reply: "Vale. Le paso tu mensaje a {negocio} para que te conteste una persona.{cuando} Hasta entonces no te contesto yo por aquí."
+    # A quien se queja.
+    handoff-reply-complaint: "Siento que haya pasado eso. Le paso tu mensaje a {negocio} para que lo mire una persona y te conteste.{cuando} Hasta entonces no te contesto yo por aquí."
+    # A quien toca un tema de salud: sin repetir nada de lo que ha dicho.
+    handoff-reply-health: "Esto es mejor que te lo conteste una persona de {negocio}, no yo.{cuando} Hasta entonces no te contesto yo por aquí."
+    # A quien toca un tema de salud en un negocio sin app (sin whatsapp-app: true en su ficha): no tiene dónde
+    # contestarle (ni su WhatsApp ni el panel, que de salud no guarda nada), así que el asistente no se calla y le dice
+    # que lo hable con el negocio (decidido por Pablo el 21/11/2026).
+    handoff-reply-health-no-app: "Esto es mejor que lo hables con una persona de {negocio}, en el local o por teléfono. Para lo demás, sigo aquí."
+    # Disculpa delante de la respuesta si el mensaje lleva esperando 15 minutos o más.
+    delay-apology: "Perdona la espera. Tu mensaje se nos quedó atascado un rato."
+    delay-apology-after: 15m
+    # La respuesta prudente cuando la IA no lo sabe ([NO_SE]) o el validador (ReplyGuard) para su respuesta dos
+    # veces: se manda esto, el asistente se calla con el cliente como con PERSONA y el negocio recibe el aviso.
+    unknown-reply: "Esto no lo sé seguro y prefiero no inventármelo. Se lo paso a {negocio} para que te conteste una persona por aquí."
+    # Lo que se contesta a un mensaje o pulsación de cita cuando la agenda falla (el negocio recibe el aviso).
+    agenda-down-reply: "Ahora mismo no puedo mirar la agenda de {negocio}. Prueba otra vez en unos minutos o, si te corre prisa, escribe PERSONA y te contesta alguien del negocio."
+    # WhatsApp solo deja contestar 24 h desde el mensaje del cliente: se deja
+    # un margen de 10 minutos. Lo más viejo pasa al negocio.
+    window: PT23H50M
+  # Memoria de 24 h con cada contacto de WhatsApp (docs/plan-recepcionista.md, T3): los últimos turnos van a la IA
+  # como contexto y se guardan cifrados en Firestore (conversations), donde caducan solos. Con retention a 0 el
+  # asistente no recuerda nada. Es lo que se le dice al cliente en la privacidad: no se guarda más de 24 h.
+  conversation:
+    retention: 24h
+    max-turns: 8
+    max-turn-chars: 600
+  pricing:
+    # Lo que cobra Meta por mensaje de WhatsApp desde el 1/10/2026, por país del número y categoría
+    # (docs/borradores/plantillas-whatsapp.md): el servicio (respuesta libre dentro de las 24 h) es gratis
+    # hasta free-service-messages-per-month por número y mes; la utilidad (plantillas, los recordatorios)
+    # se cobra siempre; el marketing, siempre y más caro. España, de la lista oficial en euros de Meta
+    # (comprobada el 19/10/2026). Hispanoamérica, en dólares, de dos terceros que cuadran entre sí
+    # (Cliengo 13/10 y ContactShip 12/10/2026): comprobar con la lista oficial antes del primer cliente allí.
+    # Las claves van en minúsculas (Spring las exige así); la app las lee en mayúsculas (ES, MX...).
+    free-service-messages-per-month: 1000
+    meta-rates:
+      es: { currency: EUR, service: 0.0166, utility: 0.0166, marketing: 0.0585 }
+      mx: { currency: USD, service: 0.0085, utility: 0.0085, marketing: 0.0397 }
+      co: { currency: USD, service: 0.0008, utility: 0.0008, marketing: 0.0125 }
+      ar: { currency: USD, service: 0.026, utility: 0.026, marketing: 0.0618 }
+      cl: { currency: USD, service: 0.020, utility: 0.020, marketing: 0.0889 }
+      pe: { currency: USD, service: 0.030, utility: 0.030, marketing: 0.0703 }
+    # Euros por dólar: se actualiza cada mes.
+    usd-to-eur: 0.90
+    # Dólares por minuto de nota de voz transcrita (Chirp 3 en Speech-to-Text V2; se cobra por segundos).
+    voice-usd-per-minute: 0.016
+    # Dólares por millón de tokens, con la tarifa de la región que se usa.
+    # El razonamiento se cobra como salida.
+    models:
+      # Haiku 5.5 en Vertex fuera del endpoint global (europe-west1 desde el
+      # 6/11/2026; antes, la multirregión eu): un 10 % más que global, como
+      # todo endpoint regional (verificado en docs/plan-agente.md para eu; para
+      # europe-west1, supuesto, a comprobar en la factura). Escritura de caché
+      # a 5 minutos (1,25 veces la entrada).
+      claude-vertex:
+        input-usd-per-million: 0.11
+        cache-read-usd-per-million: 0.011
+        cache-write-usd-per-million: 0.1375
+        output-usd-per-million: 0.55
+      # gemini-3.1-flash-lite en la multirregión eu: la tarifa fuera de global,
+      # un 10 % más (página de precios de Vertex, comprobada el 17/10/2026). Sin
+      # contar el descuento promocional que anuncia con un asterisco.
+      gemini-vertex:
+        input-usd-per-million: 0.275
+        cache-read-usd-per-million: 0.0275
+        cache-write-usd-per-million: 0
+        output-usd-per-million: 1.65
+      # Haiku 4.5 regional en Bedrock (eu-west-1, «In-region only»): la tarifa de Anthropic más un 10 % por ser
+      # regional: 1 → 1,10 de entrada, 1,25 → 1,375 de escritura de caché a 5 minutos, 0,10 → 0,11 de lectura y
+      # 5 → 5,50 de salida (Anthropic, página de precios y «Claude in Amazon Bedrock», leídas el 1/11/2026; la página
+      # no dice si el 10 % se aplica también a la caché: se aplica aquí, que es lo prudente). Diez veces Haiku 5.5,
+      # que era el plan (0,11 / 0,1375 / 0,011 / 0,55) y que el 1/11/2026 no existía en bedrock-mantle en ninguna
+      # región (docs/pendientes.md): el día que llegue, se cambian el modelo y estas cuatro cifras.
+      claude-bedrock:
+        input-usd-per-million: 1.1
+        cache-read-usd-per-million: 0.11
+        cache-write-usd-per-million: 1.375
+        output-usd-per-million: 5.5
+  ai:
+    claude-vertex:
+      # Apagado donde no tiene cuota: sin ella cada llamada falla, abre el circuito y salta la alerta
+      # (visto en prd el 26/10/2026). Se vuelve a encender cuando Google conceda la cuota.
+      enabled: ${CLAUDE_VERTEX_ENABLED:true}
+      project: ${GCP_PROJECT:}
+      # europe-west1 (Bélgica): Google confirmó el 6/11/2026, al dar la cuota (expediente ER-530969), que Claude en
+      # Europa se despliega ahí y que no hay endpoint multirregión eu para Claude; los datos no salen de la UE.
+      region: ${CLAUDE_VERTEX_REGION:europe-west1}
+      model: ${CLAUDE_VERTEX_MODEL:claude-haiku-5-5}
+      # Esfuerzo bajo: para precios y citas no aporta más, y encarece y alarga la respuesta. Haiku 5.5 lo admite.
+      effort: low
+    gemini-vertex:
+      enabled: ${GEMINI_VERTEX_ENABLED:true}
+      project: ${GCP_PROJECT:}
+      # Multirregión eu (aiplatform.eu.rep.googleapis.com, procesa en la UE):
+      # ningún Gemini vigente está en europe-west1, donde solo quedan los 2.5,
+      # que se retiran el 20/10/2026 (comprobado el 17/10/2026).
+      location: ${GEMINI_VERTEX_LOCATION:eu}
+      # Estable, retirada no antes del 7/05/2027: hay que migrar antes.
+      model: ${GEMINI_VERTEX_MODEL:gemini-3.1-flash-lite}
+    # La IA de los negocios que decidió Pablo el 31/10/2026 (infra/README.md, paso 19): Claude Haiku 4.5 en Amazon
+    # Bedrock, Irlanda, con retención cero (fijada el 1/11/2026). Se enciende desde Terraform (CLAUDE_BEDROCK_ENABLED).
+    # Sin claves de AWS: el asistente cambia el token de identidad de su cuenta de servicio de Google por credenciales
+    # de una hora del rol role-arn (AWS STS, AssumeRoleWithWebIdentity; infra/aws/bedrock), y lo pide con la audiencia
+    # audience, la misma que fija el rol. Hechos de Anthropic, «Claude in Amazon Bedrock» (29/10/2026): el endpoint es
+    # https://bedrock-mantle.{region}.api.aws/anthropic/v1/messages (firmado con SigV4, servicio bedrock-mantle), los
+    # modelos llevan el prefijo «anthropic.» y eu-west-1 admite «In-region only» (regional, un 10 % más caro). Haiku 4.5
+    # y no 5.5 porque el 1/11/2026 bedrock-mantle no tenía Haiku 5.5 en ninguna región (en Irlanda y Estocolmo: Haiku 4.5,
+    # Sonnet 5, Opus 4.7, 4.8 y 5; visto desde la cuenta de Pablo). El modelo va con el nombre sin prefijo de perfil: en
+    # bedrock-mantle es la llamada «en una sola región» (AWS, ficha de Claude Haiku 4.5: «For single-Region inference,
+    # use the bedrock-mantle endpoint with the bare model ID»), Irlanda, donde está fijada la retención cero. Su perfil
+    # de la UE, eu.anthropic.claude-haiku-4-5, es la alternativa (el rol de infra/aws/bedrock permite los dos): enruta
+    # cada llamada a una de seis regiones de la UE, y antes de usarlo hay que fijar la retención cero en cada una (es
+    # por cuenta y región; infra/aws/bedrock/README.md, paso 9). Y sin effort: Haiku 4.5 no lo admite (no está en la
+    # página «Effort» de Anthropic); con Haiku 5.5, pasará a low. Anthropic dice que Haiku 4.5 está «abierto» a todos
+    # los clientes de Bedrock, pero en una cuenta nueva AWS deja sus cuotas a cero hasta que lo decide él
+    # (docs/pendientes.md, 1/11/2026).
+    claude-bedrock:
+      enabled: ${CLAUDE_BEDROCK_ENABLED:false}
+      region: ${CLAUDE_BEDROCK_REGION:eu-west-1}
+      model: ${CLAUDE_BEDROCK_MODEL:anthropic.claude-haiku-4-5}
+      effort: ""
+      role-arn: ${CLAUDE_BEDROCK_ROLE_ARN:}
+      audience: ${CLAUDE_BEDROCK_AUDIENCE:}
+      # Solo para los tests, que apuntan a servidores locales. Sin variable propia, pero Spring los casa con
+      # ASSISTANT_AI_CLAUDEBEDROCK_BASEURL y ..._STSENDPOINT: si no están vacíos, AiProvidersConfiguration exige https y
+      # el host de AWS de una región eu- (salvo localhost y 127.0.0.1), para que nadie desvíe las llamadas ni las
+      # credenciales a otro sitio.
+      sts-endpoint: ""
+      base-url: ""
+  whatsapp:
+    # https://graph.facebook.com/vXX.X con la versión vigente de la Graph API.
+    api-base-url: ${WHATSAPP_API_BASE_URL:}
+    # El id de la app de Meta («Asistente Pablo Coviza»): no es secreto. Solo hace falta con el alta encendida.
+    app-id: ${META_APP_ID:}
+  # El alta de un negocio con Embedded Signup (GET /alta; infra/README.md, paso 15), apagada por defecto. config-id
+  # es la configuración de Embedded Signup de la app (no es secreto); invitation-key va en assistant-secrets. Cada
+  # alta se guarda como una versión nueva del secreto «altas» del proyecto, por la API REST de Secret Manager.
+  # El tick de los recordatorios (docs/recordatorios.md): Cloud Scheduler llama a POST /internal/tick con un token
+  # OIDC de su cuenta de servicio; la app comprueba audiencia y cuenta antes de hacer nada.
+  tick:
+    enabled: ${TICK_ENABLED:false}
+    audience: ${TICK_AUDIENCE:}
+    caller: ${TICK_CALLER:}
+  # El panel del negocio (GET /panel, docs/panel-negocio.md; infra/README.md, paso 17), apagado por defecto: entra con
+  # un enlace que le llega a su correo de avisos. link-key va en assistant-secrets (panel-prd.sh clave); host, vacío
+  # mientras no haya dominio (la página contesta en run.app). public-urls: la dirección pública del panel por entorno
+  # (dev, stg, prd), la que va en los correos al negocio: el enlace mágico («…/panel#token») y los avisos que mandan al
+  # panel («pablocoviza.com/panel», sin token). En producción es pablocoviza.com/panel, que la web redirige a la
+  # dirección de run.app (repo pablocoviza-com, sin DNS): un enlace del mismo dominio que el remitente, porque el
+  # correo con el enlace a run.app caía en spam (20/11/2026). La redirección tiene que existir antes de desplegar. El
+  # entorno que no está aquí no tiene: el enlace va al host de la petición y los avisos no nombran el panel.
+  panel:
+    enabled: ${PANEL_ENABLED:false}
+    host: ${PANEL_HOST:}
+    public-urls:
+      prd: https://pablocoviza.com/panel
+  # Las notas de voz entrantes (docs/voz/03-diseno.md). Apagadas por defecto: con enabled a false, un audio recibe
+  # la respuesta de siempre (reply.unsupported-type-reply) y nada cambia. default-on: la voz para todos; quien no tiene
+  # interruptor propio (voice_switches, infra/scripts/voz-entrante.sh) va encendido, también una demo recién subida, y
+  # a un negocio se le apaga con su interruptor. Qué entorno lleva cada una, en infra/entornos (3.14).
+  voice:
+    enabled: ${ASSISTANT_VOICE_ENABLED:false}
+    default-on: ${ASSISTANT_VOICE_DEFAULT_ON:false}
+    # Meta no pudo descargar lo que mandó el cliente (error 131052) y no es un audio.
+    media-failed-reply: "No he podido abrir lo que me has mandado. ¿Me lo reenvías o me lo escribes?"
+    # La descarga del audio (docs/voz/03-diseno.md, 3.3). Una nota de 1 minuto pesa unos 200 KB: el tope es de 1 MiB.
+    # hosts: los dominios de Meta de los que se acepta la dirección de descarga; a otro no se le manda el token
+    # del número. La lista se cierra con las direcciones reales del paso 5.
+    download:
+      max-bytes: 1048576
+      connect-timeout: 3s
+      read-timeout: 5s
+      hosts:
+        - lookaside.fbsbx.com
+    # La transcripción: Chirp 3 en la multirregión eu de Speech-to-Text V2 (docs/voz/02-adr-transcripcion.md), con la
+    # cuenta de servicio de la aplicación. Castellano primero: el orden que mejor salió en el banco de pruebas.
+    transcription:
+      base-url: https://eu-speech.googleapis.com
+      project: ${GCP_PROJECT:}
+      languages:
+        - es-ES
+        - ca-ES
+      timeout: 8s
+    # Los topes de gasto de la voz (docs/voz/03-diseno.md, 3.13; decididos por Pablo el 12/11/2026). Euros de voz al
+    # mes por negocio (de los 10 de su presupuesto) y por demo; a qué porcentaje se avisa a Pablo; segundos de audio
+    # por contacto y día; y notas de voz por demo y día.
+    limits:
+      monthly-budget-eur: 3
+      demo-monthly-budget-eur: 0.50
+      alert-percent: 80
+      contact-seconds-per-day: 600
+      demo-notes-per-day: 10
+  # La demo con los datos de un negocio interesado (docs/demo-por-contacto.md): en el número del negocio que lleva
+  # demo: true en su ficha, quien manda «DEMO-<id>» queda vinculado link-ttl a ese perfil (demo_profiles en Firestore)
+  # y se le atiende como si el negocio fuera «demo-<id>». Sin ficha con demo: true, apagada.
+  demo:
+    link-ttl: 7d
+    # El saludo fijo con el que se contesta al código del enlace. Solo invita a pedir una cita cuando la ficha de la
+    # demo lleva agenda (de pruebas): una demo sin agenda (una autoescuela, 6/11/2026) no puede prometerla.
+    greeting: "Esto es una demo de tu asistente: pregúntame lo que te preguntan tus clientes."
+    greeting-with-agenda: "Esto es una demo de tu asistente: pregúntame lo que te preguntan tus clientes o pide una cita."
+    # El gasto de las demos (decidido por Pablo el 5/11/2026: «2 € al mes por demo, 20 € al mes entre todas, y cada
+    # perfil de demo deja de funcionar a los 30 días de subirlo»). Cada «demo-…» tiene su presupuesto del mes, con el
+    # modo corto al 100 % y el tope duro al hard-cut-percent de assistant.quotas (200 %): con 1 €, respuestas cortas
+    # desde 1 € y la respuesta fija a los 2 €, que es el techo de cada demo que eligió Pablo. Todas juntas, con el
+    # negocio base, gastan como mucho total-monthly-budget-eur al mes: pasado eso, todas contestan la respuesta fija
+    # hasta el día 1. Las 1.000 respuestas gratis de Meta son del número: las comparten el negocio base y sus demos.
+    monthly-budget-eur: 1
+    total-monthly-budget-eur: 20
+    # Un perfil deja de funcionar a los profile-ttl de su updatedAt (lo pone demo-prd.sh al subirlo): es como si se
+    # hubiera borrado. Subirlo otra vez lo renueva.
+    profile-ttl: 30d
+    # Donde un negocio de verdad pasaría el mensaje al negocio y se callaría 12 h, una demo lo cuenta y sigue
+    # contestando: quien la prueba es el propio negocio interesado, y no hay nadie detrás a quien avisar. Sin «¡».
+    # A quien escribe PERSONA, pide una persona o escribe con malas formas.
+    handoff-reply: "En el asistente de verdad, aquí te avisaría por correo y me callaría en este chat hasta que contestaras tú. Como es una demo, sigo aquí: pregúntame lo que quieras."
+    # A quien se queja.
+    handoff-reply-complaint: "Siento que haya pasado eso. En el asistente de verdad, aquí te avisaría por correo para que lo mirara una persona y me callaría en este chat. Como es una demo, sigo aquí."
+    # A quien toca un tema de salud: sin repetir nada de lo que ha dicho.
+    handoff-reply-health: "Esto es mejor que lo conteste una persona, no yo. En el asistente de verdad, aquí te avisaría por correo y me callaría en este chat. Como es una demo, sigo aquí: pregúntame otra cosa."
+    # Cuando la IA no lo sabe ([NO_SE]) o el validador para su respuesta dos veces.
+    unknown-reply: "Esto no lo sé seguro y prefiero no inventármelo. En el asistente de verdad, esta pregunta te llegaría por correo y yo me callaría en este chat hasta que contestaras tú. Como es una demo, sigo aquí: pregúntame otra cosa."
+  signup:
+    enabled: ${SIGNUP_ENABLED:false}
+    config-id: ${META_SIGNUP_CONFIG_ID:}
+    host: ${SIGNUP_HOST:}
+    secret-project: ${GCP_PROJECT:}
+    secret-name: altas
+    secret-manager-base-url: https://secretmanager.googleapis.com

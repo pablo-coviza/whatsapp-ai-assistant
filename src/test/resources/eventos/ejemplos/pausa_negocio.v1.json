@@ -1,0 +1,50 @@
+[
+  {
+    "evento": "pausa_negocio",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "tipo": "eco_pausa",
+    "pausa_hasta": "2026-10-16T21:15:02.000Z"
+  },
+  {
+    "evento": "pausa_negocio",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "tipo": "mensaje_silenciado",
+    "pausa_hasta": "2026-10-16T21:15:02.000Z"
+  },
+  {
+    "evento": "pausa_negocio",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "tipo": "eco_propio",
+    "pausa_hasta": null
+  },
+  {
+    "evento": "pausa_negocio",
+    "ts": "2026-10-16T09:15:02.481Z",
+    "schema_version": 1,
+    "app_version": "0.1.0-SNAPSHOT",
+    "entorno": "prd",
+    "negocio": "barberia-centro",
+    "contacto": "Q2f9xT_k3LmZ0aB7c-RwYe",
+    "ref_mensaje": "v1:Hn3kQ8wZpL2xY7vB0cR5tA",
+    "tipo": "eco_sin_efecto",
+    "pausa_hasta": null
+  }
+]

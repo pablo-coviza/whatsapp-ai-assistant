@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Conecta tu WhatsApp</title>
+<style nonce="{{nonce}}">
+  :root {
+    --limon: #ffd91a;
+    --tinta: #161618;
+    --tinta-suave: #2c2c30;
+    --gris: #5f5c56;
+    --fondo: #faf7f2;
+    --panel: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--tinta); }
+  body {
+    font-family: Figtree, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px; line-height: 1.5; min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  .banda { background: var(--limon); padding: 28px 16px 36px; }
+  .banda .marca { font-family: Archivo, Figtree, Arial, sans-serif; font-weight: 800; letter-spacing: -0.035em; font-size: 22px; }
+  .banda .marca::after { content: ""; display: inline-block; width: 0.42em; height: 0.11em; background: var(--tinta); margin-left: 0.05em; vertical-align: baseline; }
+  h1 { font-family: Fraunces, Georgia, "Times New Roman", serif; font-weight: 700; letter-spacing: -0.015em; font-size: 40px; line-height: 1.1; margin: 20px 0 10px; max-width: 640px; }
+  .entradilla { font-size: 21px; color: var(--tinta-suave); margin: 0; max-width: 640px; }
+  main { padding: 24px 16px 48px; max-width: 672px; width: 100%; margin: 0 auto; }
+  .tarjeta { background: var(--panel); border: 2px solid var(--tinta); border-radius: 4px; padding: 24px; box-shadow: 8px 8px 0 var(--tinta); }
+  .tarjeta h2 { font-family: Fraunces, Georgia, serif; font-size: 26px; margin: 0 0 12px; letter-spacing: -0.015em; }
+  ol { padding-left: 22px; margin: 0 0 20px; }
+  li { margin-bottom: 6px; }
+  button {
+    font: inherit; font-weight: 700; font-size: 17px; cursor: pointer;
+    background: var(--limon); color: var(--tinta); border: 2px solid var(--tinta); border-radius: 4px;
+    padding: 12px 20px; box-shadow: 4px 4px 0 var(--tinta);
+  }
+  button:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
+  button[disabled] { opacity: 0.5; cursor: default; box-shadow: none; }
+  .estado { margin-top: 20px; padding: 14px 16px; border: 1.5px solid var(--tinta); border-radius: 4px; background: var(--limon); display: none; }
+  .estado.visible { display: block; }
+  .nota { color: var(--gris); font-size: 14px; margin-top: 28px; }
+  footer { color: var(--gris); font-size: 14px; padding: 16px; text-align: center; margin-top: auto; }
+  @media (prefers-reduced-motion: no-preference) { .ocupado::after { content: "…"; } }
+</style>
+</head>
+<body>
+<header class="banda">
+  <div class="marca">asistente</div>
+  <h1>Conecta tu WhatsApp con el asistente</h1>
+  <p class="entradilla">Son unos diez minutos. Sigues usando tu app de WhatsApp Business como siempre: el asistente contesta cuando tú no puedes.</p>
+</header>
+<main>
+  <section class="tarjeta">
+    <h2>Qué va a pasar</h2>
+    <ol>
+      <li>Se abre una ventana de Meta (Facebook). Entras con tu cuenta y eliges tu número de WhatsApp Business.</li>
+      <li>En tu app de WhatsApp Business te llega un mensaje de Meta con un botón para conectar (o escaneas un QR que sale en la ventana).</li>
+      <li>Cuando termine, aquí verás «Listo». Pablo acaba de configurarlo y te escribe.</li>
+      <li>Los avisos del asistente te llegan por correo desde avisos@avisos.pablocoviza.com. Si el primero cae en spam, márcalo como «No es spam» y los demás te llegarán bien.</li>
+    </ol>
+    <button id="conectar" type="button" disabled>Conectar mi WhatsApp</button>
+    <p id="estado" class="estado" role="status" aria-live="polite"></p>
+    <p class="nota">Esta página no usa cookies ni guarda nada tuyo. Lo único de fuera que carga es la ventana de Meta para que autorices la conexión. Tus mensajes nunca pasan por aquí.</p>
+  </section>
+</main>
+<footer>Asistente de WhatsApp con IA para negocios con cita</footer>
+<script nonce="{{nonce}}" id="alta" data-app-id="{{appId}}" data-config-id="{{configId}}" data-version="{{version}}">
+(function () {
+  'use strict';
+  var cfg = document.getElementById('alta').dataset;
+  var boton = document.getElementById('conectar');
+  var estado = document.getElementById('estado');
+  var invitacion = (location.hash || '').slice(1);
+  var waba = null;
+  var numero = null;
+  // El error_id del último CANCEL de este intento (para no pisar el texto de Meta con el de «cerrada») y si ya se avisó.
+  var codigoMeta = null;
+  var avisado = false;
+  var textos = {
+    comprobando: 'Comprobando tu enlace',
+    invitacion_invalida: 'Este enlace no vale. Pídele a Pablo uno nuevo.',
+    invitacion_caducada: 'Este enlace ha caducado. Pídele a Pablo uno nuevo.',
+    invitacion_usada: 'Este enlace ya se usó: tu WhatsApp ya está conectado. Si no es así, pídele a Pablo uno nuevo.',
+    listo: 'Listo. Tu WhatsApp ya está conectado. Pablo termina la configuración y te escribe.',
+    cancelado: 'Has cerrado la ventana de Meta sin terminar. Puedes volver a intentarlo cuando quieras.',
+    error_meta: 'Meta no ha dejado terminar (código {codigo}). Pásale el código a Pablo y lo mira.',
+    conectando: 'Conectando con Meta',
+    canje_fallido: 'Meta ha tardado demasiado en contestar. Pulsa otra vez el botón y vuelve a elegir tu número.',
+    waba_no_cuadra: 'La cuenta de WhatsApp que has elegido no es la que esperaba. Vuelve a intentarlo o escríbele a Pablo.',
+    numero_no_cuadra: 'El número que has elegido no es el que esperaba. Vuelve a intentarlo o escríbele a Pablo.',
+    numero_de_otro_negocio: 'Ese número ya está conectado a otro negocio. Escríbele a Pablo.',
+    en_curso: 'Ya hay un intento en marcha con este enlace. Espera un minuto y vuelve a intentarlo.',
+    limite: 'Demasiados intentos por hoy con este enlace. Escríbele a Pablo.',
+    error: 'No se ha podido conectar. Vuelve a intentarlo en un momento, o escríbele a Pablo.'
+  };
+  function muestra(clave, ocupado, codigo) {
+    estado.textContent = (textos[clave] || textos.error).replace('{codigo}', String(codigo));
+    estado.className = 'estado visible' + (ocupado ? ' ocupado' : '');
+  }
+  // La ventana se ha cerrado sin code: si Meta dio un código, ese texto; si no, el de siempre.
+  function muestraCierre() {
+    if (codigoMeta !== null) { muestra('error_meta', false, codigoMeta); } else { muestra('cancelado'); }
+  }
+  // Del SDK solo se lee lo que tiene forma de código: un entero de 0 a 99999999 (o sus cifras en un texto), y un paso
+  // en mayúsculas y guiones bajos. El texto del error que trae es libre y ni se lee ni se manda.
+  function codigoDe(v) {
+    if (typeof v === 'string' && /^[0-9]{1,8}$/.test(v)) { v = parseInt(v, 10); }
+    return typeof v === 'number' && isFinite(v) && Math.floor(v) === v && v >= 0 && v <= 99999999 ? v : null;
+  }
+  function pasoDe(v) {
+    return typeof v === 'string' && /^[A-Z_]{1,64}$/.test(v) ? v : null;
+  }
+  // Deja rastro en el servidor de que la ventana se cerró sin code (y con qué código de Meta), sin esperar nada del
+  // negocio. Mismo origen, sin cookies; si falla, no pasa nada.
+  function avisar(paso, error) {
+    try {
+      fetch('/alta/aviso', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invitacion: invitacion, paso: paso, error: error }),
+        credentials: 'omit',
+        keepalive: true
+      }).catch(function () {});
+    } catch (err) { /* sin fetch, sin aviso */ }
+  }
+  function enviar(ruta, cuerpo, cb) {
+    var x = new XMLHttpRequest();
+    x.open('POST', '/alta/' + ruta, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) { return; }
+      var datos = null;
+      try { datos = JSON.parse(x.responseText); } catch (e) { datos = null; }
+      cb(x.status, datos);
+    };
+    x.send(JSON.stringify(cuerpo));
+  }
+  function comprobar() {
+    if (!invitacion) { muestra('invitacion_invalida'); return; }
+    muestra('comprobando', true);
+    enviar('comprobar', { invitacion: invitacion }, function (status, datos) {
+      if (status === 200 && datos && datos.estado === 'ok') {
+        estado.className = 'estado';
+        boton.disabled = false;
+      } else {
+        muestra(datos && datos.estado ? datos.estado : 'error');
+      }
+    });
+  }
+  function canjear(code) {
+    muestra('conectando', true);
+    boton.disabled = true;
+    enviar('canje', { invitacion: invitacion, code: code, waba: waba, numero: numero }, function (status, datos) {
+      if (status === 200 && datos && datos.estado === 'ok') {
+        muestra('listo');
+      } else {
+        muestra(datos && datos.estado ? datos.estado : 'error');
+        boton.disabled = false;
+      }
+    });
+  }
+  // Lo que el SDK cuenta de la ventana de Meta: la cuenta y el número elegidos (solo una pista: el alta los
+  // comprueba con el token), o que se cerró sin terminar.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== 'https://www.facebook.com' && e.origin !== 'https://web.facebook.com') { return; }
+    var d;
+    try { d = JSON.parse(e.data); } catch (err) { return; }
+    if (!d || d.type !== 'WA_EMBEDDED_SIGNUP') { return; }
+    if (d.event === 'FINISH' || d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' || d.event === 'FINISH_ONLY_WABA') {
+      waba = d.data && d.data.waba_id ? String(d.data.waba_id) : null;
+      numero = d.data && d.data.phone_number_id ? String(d.data.phone_number_id) : null;
+    } else if (d.event === 'CANCEL') {
+      var dato = d.data || {};
+      var paso = pasoDe(dato.current_step);
+      var error = codigoDe(dato.error_id);
+      var nuevo = error !== null && error !== codigoMeta;
+      if (error !== null) { codigoMeta = error; }
+      if (!avisado || nuevo) { avisado = true; avisar(paso, error); }
+      muestraCierre();
+      boton.disabled = false;
+    }
+  });
+  window.fbAsyncInit = function () {
+    FB.init({ appId: cfg.appId, autoLogAppEvents: false, xfbml: false, cookie: false, version: cfg.version });
+    comprobar();
+  };
+  boton.addEventListener('click', function () {
+    boton.disabled = true;
+    estado.className = 'estado';
+    waba = null;
+    numero = null;
+    codigoMeta = null;
+    avisado = false;
+    FB.login(function (respuesta) {
+      if (respuesta && respuesta.authResponse && respuesta.authResponse.code) {
+        canjear(respuesta.authResponse.code);
+      } else {
+        // Sin code y sin que el SDK haya dicho nada antes: el rastro es el mismo, sin paso ni código.
+        if (!avisado) { avisado = true; avisar(null, null); }
+        muestraCierre();
+        boton.disabled = false;
+      }
+    }, {
+      config_id: cfg.configId,
+      response_type: 'code',
+      override_default_response_type: true,
+      extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' }
+    });
+  });
+  if (!invitacion) { muestra('invitacion_invalida'); }
+})();
+</script>
+<script nonce="{{nonce}}" async defer crossorigin="anonymous" src="https://connect.facebook.net/es_ES/sdk.js"></script>
+</body>
+</html>

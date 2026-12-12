@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:asistente-whatsapp:eventos:alta:v3",
+  "title": "alta v3",
+  "description": "Cada paso del alta de un negocio con Embedded Signup. Igual que v2 más dos resultados del canje que paran antes de llamar a Meta: en_curso (ya hay un canje en marcha con esa invitación en el mismo minuto) y limite (más de 20 canjes con esa invitación en un día); solo se emite con v3 con esos resultados. El paso ventana y cancelado, error_meta y numero_de_otro_negocio siguen en v2; el resto, en v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evento",
+    "schema_version",
+    "ts",
+    "app_version",
+    "entorno",
+    "negocio",
+    "paso",
+    "resultado",
+    "registrado",
+    "codigo_error_meta",
+    "latencia_ms"
+  ],
+  "properties": {
+    "evento": {
+      "const": "alta",
+      "description": "Nombre del evento."
+    },
+    "schema_version": {
+      "const": 3,
+      "description": "Versión del esquema. Un esquema publicado no cambia: se crea otra versión."
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$",
+      "description": "Cuándo se emitió, en UTC con milisegundos (RFC 3339)."
+    },
+    "app_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(-[A-Za-z][A-Za-z0-9.]{0,30})?$",
+      "description": "Versión de la aplicación (la del pom)."
+    },
+    "entorno": {
+      "enum": [
+        "dev",
+        "stg",
+        "prd"
+      ],
+      "description": "Entorno que lo emite."
+    },
+    "negocio": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,39}$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Id del negocio de la invitación (BusinessId). Null si la invitación no vale."
+    },
+    "paso": {
+      "enum": [
+        "comprobar",
+        "canje",
+        "ventana"
+      ],
+      "description": "comprobar: la invitación, al abrir la página. canje: el alta entera con el code del SDK. ventana: la ventana de Meta del alta se cerró en el navegador y la página lo avisa."
+    },
+    "resultado": {
+      "enum": [
+        "ok",
+        "invitacion_invalida",
+        "invitacion_caducada",
+        "invitacion_usada",
+        "canje_fallido",
+        "token_invalido",
+        "token_de_otra_app",
+        "sin_permisos",
+        "waba_no_cuadra",
+        "numero_no_cuadra",
+        "suscripcion_fallida",
+        "guardado_fallido",
+        "error",
+        "cancelado",
+        "error_meta",
+        "numero_de_otro_negocio",
+        "en_curso",
+        "limite"
+      ],
+      "description": "Cómo acabó. Lista cerrada: en un canje que no es ok, el primer paso que falló. cancelado: el negocio cerró la ventana de Meta. error_meta: Meta no dejó seguir (con codigo_error_meta, si lo dio). numero_de_otro_negocio: el número elegido ya es de otro negocio dado de alta (paso canje). en_curso: otro canje en marcha con la misma invitación (dos pestañas). limite: más de 20 canjes con esa invitación en un día, sin llamar a Meta."
+    },
+    "registrado": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "En un canje ok, si el número quedó registrado en la Cloud API (si no, se registra a mano). Null en lo demás."
+    },
+    "codigo_error_meta": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999999
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "El código de error de Meta del paso que falló, o del registro si fue lo único que falló, o el que dio la ventana de Meta en error_meta. Null si no lo hubo."
+    },
+    "latencia_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999999,
+      "description": "Lo que tardó el paso, en milisegundos."
+    }
+  }
+}

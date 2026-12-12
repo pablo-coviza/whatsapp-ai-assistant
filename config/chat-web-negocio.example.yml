@@ -1,0 +1,17 @@
+# Plantilla del chat de la web de un cliente que YA tiene el asistente de WhatsApp (docs/chat-web-api.md;
+# infra/README.md, paso 13). Decidido por Pablo el 26/10/2026: es el mismo negocio, con el mismo id. Su nombre, lo
+# que sabe del negocio (su ficha de WhatsApp, en assistant-businesses) y su presupuesto del mes son los mismos para
+# los dos canales, y se mantienen en un solo sitio: la ficha del negocio. Aquí solo van sus webs, el encendido y, si
+# hacen falta, sus topes de la web, que van aparte de los de WhatsApp.
+#
+# Estudio Nora es el negocio inventado de config/assistant-businesses.example.yml. Si este chat trae name,
+# instructions o monthly-budget-eur, la app no arranca: una sola fuente. Las normas de un chat de web y los topes
+# por defecto salen de src/main/resources/chat-web-plantilla.yml.
+assistant:
+  web-chats:
+    # El id del negocio de WhatsApp, tal cual.
+    estudio-nora:
+      enabled: true
+      # Las webs del negocio que lo pueden llamar desde el navegador (CORS): https, sin ruta. Admite «*.» delante.
+      allowed-origins:
+        - https://estudio-nora.example

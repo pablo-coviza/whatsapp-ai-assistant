@@ -1,0 +1,23 @@
+# Perfil «demo» de los tests: además de Estudio Nora, Barbería Norte con demo: true (el negocio base de la demo por
+# contacto, docs/demo-por-contacto.md), en otro número. Las listas no se mezclan entre perfiles: se repite Nora. Los
+# perfiles de demo (peluqueria-lola) no están aquí: los escribe la prueba en el repositorio, como el script en Firestore.
+assistant:
+  whatsapp:
+    access-tokens:
+      "1234567892": token-de-prueba-norte
+  # Clave solo de prueba.
+  privacy:
+    business-keys:
+      barberia-norte: BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY=
+  businesses:
+    - id: estudio-nora
+      name: Estudio Nora
+      phone-number-id: "1234567890"
+      fallback-reply: Ahora mismo no puedo contestarte, te escribimos en un rato.
+      instructions: Eres el asistente de Estudio Nora.
+    - id: barberia-norte
+      name: Barbería Norte
+      demo: true
+      phone-number-id: "1234567892"
+      fallback-reply: Ahora mismo no te puedo contestar bien. Esto es una demo.
+      instructions: Eres el asistente de Barbería Norte, una barbería inventada para la demo.
