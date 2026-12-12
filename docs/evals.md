@@ -1,6 +1,6 @@
 # Evals
 
-What exists is small and manual. This page says exactly what it is.
+A regression set for the web chat prompt, run against a deployed instance and reviewed by hand.
 
 ## The set
 
@@ -35,14 +35,15 @@ After a change to the prompt, the set was run against the deployed assistant and
 one by one. Answers that kept coming out wrong led to a model answer being added to the prompt, and the
 next run repeated only the failing questions.
 
-## What it is not
+## Scope
 
-- **No automated grader.** No LLM judge, no string or semantic matching, no pass rate.
-- **No stored results.** The runner prints to the terminal and saves nothing.
-- **Not part of CI.** It needs a deployed instance and spends real quota (the web chat allows 60
-  messages per IP per day; the set fits in one run).
-- **One surface only.** The WhatsApp flow has no eval set. It is covered by unit and integration tests
-  with scripted model answers, which test the code around the model, not the model's answers.
+- **Graded by a person.** There is no automated grader: no LLM judge, no string or semantic matching,
+  no pass rate.
+- **Printed, not stored.** The runner writes to the terminal.
+- **Run on demand, outside CI.** It needs a deployed instance and spends real quota (the web chat
+  allows 60 messages per IP per day; the set fits in one run).
+- **It covers the web chat.** The WhatsApp flow is covered by unit and integration tests with scripted
+  model answers, which test the code around the model rather than the model's answers.
 
 ## What is automated around it
 

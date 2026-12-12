@@ -10,8 +10,8 @@ Spring Boot 4.1, Java 21, hexagonal architecture, Firestore, Terraform on Google
 
 This is a public copy of a private repository, published as a work sample.
 
-- The product is **paused since December 2026**. It never had paying customers: it ran in production as a
-  live demo (a WhatsApp number for an invented barbershop and a chat on the author's website).
+- The assistant ran in production as a live demo: a WhatsApp number for a demo barbershop and the chat
+  on the author's website. Development has been paused since December 2026.
 - The code, the tests and the Terraform are the real ones. What was left out is listed in
   [What was removed](#what-was-removed).
 - **Code comments, event names and test names are in Spanish**, as in the original. This README and
@@ -43,10 +43,10 @@ Packages under `com.pablocoviza.assistant`: `domain`, `application` (ports and s
 8. If the business answers a contact by hand from its own WhatsApp Business app, the assistant stays
    silent with that contact for 12 hours (configurable per business).
 
-Other things the code does: a web chat endpoint with its own limits (`/web/chat`), transcription of
-incoming voice notes (Chirp 3 on Speech-to-Text, answered in writing), a self-service onboarding page
-with Meta Embedded Signup, a small panel for the business, and a proof of concept for booking
-appointments that only runs against a test calendar in Firestore.
+The same core also serves a web chat with its own limits (`/web/chat`), transcribes incoming voice
+notes (Chirp 3 on Speech-to-Text, answered in writing), onboards a business with Meta Embedded Signup,
+gives the business a small panel, and books, changes and cancels appointments behind a calendar port.
+The calendar adapter today is Firestore-backed and is the one the demo business uses.
 
 ## Reliability
 
@@ -56,7 +56,7 @@ appointments that only runs against a test calendar in Firestore.
 | --- | --- | --- |
 | 1 | Claude Haiku 5.5 on Vertex AI, EU | The normal reply |
 | 2 | Gemini 3.1 Flash-Lite on Vertex AI, EU | Claude failing or out of capacity on Google |
-| 3 | Claude Haiku 4.5 on Amazon Bedrock, EU | A Google Cloud outage. **Built, tested and disabled by default** |
+| 3 | Claude Haiku 4.5 on Amazon Bedrock, EU | A Google Cloud outage. Off by default, switched on per environment |
 | 4 | A fixed reply from the business profile | Every provider failing (the business is notified) |
 
 - **Retries are decided in one place.** The first provider is retried once; the others get one attempt.
@@ -73,8 +73,8 @@ appointments that only runs against a test calendar in Firestore.
   latency and cost, not quality.
 
 The Bedrock link authenticates with no long-lived AWS keys: the Cloud Run service account presents its
-Google identity token to AWS STS. The role is in `infra/aws/bedrock`. It stayed disabled because AWS
-did not grant model quota to the account.
+Google identity token to AWS STS. The role is in `infra/aws/bedrock`, and the link is enabled with one
+Terraform variable once the AWS account has quota for the model.
 
 ## Quotas and cost
 
@@ -126,7 +126,7 @@ bucket. Metrics, alerts and dashboards are derived from those lines and defined 
 mvn verify
 ```
 
-About 1,600 tests. Adapters are tested with the real SDKs against a local HTTP server, not with mocked
+About 1,700 tests. Adapters are tested with the real SDKs against a local HTTP server, not with mocked
 libraries. The Firestore tests need the official emulator and are skipped without it:
 
 ```bash
@@ -144,7 +144,7 @@ CI (`.github/workflows/ci.yml`) has three jobs:
 | `image` | Checks the base image is pinned by digest and runs `docker build` |
 | `infra` | `terraform fmt`, `validate` and `terraform test` for every environment and module |
 
-The application does not start without credentials and a business file. The shape of both is in
+To run the application you need a credentials file and a business file. Their shape is in
 `config/assistant-secrets.example.yml` and `config/assistant-businesses.example.yml`.
 
 ## Evals
@@ -153,9 +153,9 @@ The application does not start without credentials and a business file. The shap
 `evals/run_web_chat_evals.py` sends them to a deployed instance and prints each answer next to the
 expected one.
 
-**Review is manual. There is no automated grader and no score.** What is automated is narrower:
-`ChatWebConfigTest` checks that the prompt contains the prices and rules the answers depend on. More in
-[docs/evals.md](docs/evals.md).
+It is a regression set read by a person: answers are reviewed by hand, with no automated grader.
+Around it, `ChatWebConfigTest` checks in CI that the prompt contains the prices and rules the expected
+answers depend on. More in [docs/evals.md](docs/evals.md).
 
 The prompt under test (`src/main/resources/chat-web.yml`) is the real one from the author's website, so
 it carries real prices and sales rules.
