@@ -1,5 +1,7 @@
 # WhatsApp AI assistant
 
+[![CI](https://github.com/pablo-coviza/whatsapp-ai-assistant/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pablo-coviza/whatsapp-ai-assistant/actions/workflows/ci.yml)
+
 An LLM-backed assistant that answers the WhatsApp of small appointment-based businesses (barbershops,
 beauty salons): prices, opening hours, how to book. It receives Meta's webhook, applies per-business and
 per-contact quotas, asks a chain of models with fallbacks, and replies through the WhatsApp Cloud API.
