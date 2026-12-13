@@ -136,7 +136,7 @@ assistant:
       - ¿Qué contesta?: precios, duraciones, horario, dónde está y lo que el negocio apruebe. Nada más.
       - ¿Se inventa cosas?: no. Lo que no está en su ficha no lo contesta: se lo pasa al negocio.
       - ¿Entiende audios?: sí, las notas de voz de hasta un minuto: las pasa a texto y contesta por escrito. No contesta con audios.
-      - ¿En qué idiomas?: en español. Otros idiomas no se los garantiza.
+      - ¿En qué idiomas?: en español y en inglés, por escrito y por nota de voz; también entiende el valenciano. Contesta en el idioma en que le escriben. Las citas, por ahora, solo en español.
       - ¿Reserva la cita?: sí, en la agenda del asistente: el cliente pide hueco, ve los libres y reserva con un botón; también la cambia o la cancela. El negocio ve sus citas en su panel y recibe un correo por cada una.
       - ¿Se conecta con mi Booksy o mi Fresha?: no entra en Booksy ni en Fresha. Si prefiere seguir con ellos, el asistente manda su enlace de reserva, que es lo que ya usa el cliente.
       - ¿Manda recordatorios de la cita?: sí, el día antes a las 18:00, si el cliente dijo que sí al reservar, con botones para confirmar, cambiar o cancelar. Si el cliente no ha escrito en las últimas 24 horas, el recordatorio sale con plantilla y ese lo cobra Meta (0,0166 € en España).
