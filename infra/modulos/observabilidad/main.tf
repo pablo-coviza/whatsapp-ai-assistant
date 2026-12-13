@@ -27,6 +27,7 @@ locals {
   # guarda en su registro de peticiones la IP de quien llama (httpRequest.remoteIp), y la privacidad de
   # pablocoviza.com dice que de esas visitas no se guarda la IP. Se quedan fuera del bucket (arquitectura 7, riesgo
   # «IP del cliente»). Lo que hace falta medir de esas peticiones ya va en los eventos chat_web y alta, sin IP.
+  # La ruta del micrófono del chat es /web/chat-audio para que «/web/chat» también la cubra, sin tocar este filtro.
   filtro_peticiones_navegador = join(" AND ", [
     "LOG_ID(\"run.googleapis.com/requests\")",
     "(httpRequest.requestUrl:\"/web/chat\" OR httpRequest.requestUrl:\"/actuator/health\" OR httpRequest.requestUrl:\"/alta\" OR httpRequest.requestUrl:\"/panel\")",

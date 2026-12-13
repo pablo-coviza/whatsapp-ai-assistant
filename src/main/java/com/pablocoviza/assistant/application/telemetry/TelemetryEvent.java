@@ -367,16 +367,30 @@ public sealed interface TelemetryEvent {
      * Lo que pasó con el audio de un cliente en la etapa de voz (transcripcion v1): si se transcribió o por qué no.
      * Sin el texto, sin el id del medio y sin el seudónimo del contacto (I10): solo la referencia del mensaje.
      * duration: la leída del fichero; billedSeconds, language y los tiempos, null si no se llegó a ese paso.
-     * costNotAdded: el coste no pudo sumarse al mes del negocio.
+     * costNotAdded: el coste no pudo sumarse al mes del negocio. channel: por dónde llegó el audio; el de un chat de
+     * la web (v2 del esquema) no tiene descarga, y su ref_mensaje es la del audio, no la de un mensaje de WhatsApp.
      */
     record VoiceTranscription(
             BusinessId business, String messageRef, TranscriptionResult result, boolean voiceNote, java.time.Duration duration,
             Integer billedSeconds, String language, Long downloadMs, Long transcriptionMs, BigDecimal costUsdMicros,
-            boolean costNotAdded, Integer bytes) implements TelemetryEvent {
+            boolean costNotAdded, Integer bytes, VoiceChannel channel) implements TelemetryEvent {
+
+        /** Una nota de voz de WhatsApp. */
+        public VoiceTranscription(
+                BusinessId business, String messageRef, TranscriptionResult result, boolean voiceNote,
+                java.time.Duration duration, Integer billedSeconds, String language, Long downloadMs, Long transcriptionMs,
+                BigDecimal costUsdMicros, boolean costNotAdded, Integer bytes) {
+            this(business, messageRef, result, voiceNote, duration, billedSeconds, language, downloadMs, transcriptionMs,
+                    costUsdMicros, costNotAdded, bytes, VoiceChannel.WHATSAPP);
+        }
     }
 
+    /** Por dónde llega un audio: una nota de voz de WhatsApp o el micrófono de un chat de la web. */
+    enum VoiceChannel implements Wire { WHATSAPP, WEB }
+
+    /** TOPE_IP y TOPE_DIA solo los da el chat de la web (v2): los audios de una IP y los del chat entero en un día. */
     enum TranscriptionResult implements Wire {
         OK, VACIA, FORMATO, TOPE_VOZ_MES, TOPE_CONTACTO, TOPE_DEMO, SIN_RESERVA, DESCARGA_FALLIDA, DEMASIADO_GRANDE,
-        DEMASIADO_LARGO, SIN_PLAZO, TRANSCRIPCION_FALLIDA, TRANSCRIPCION_SIN_RESPUESTA
+        DEMASIADO_LARGO, SIN_PLAZO, TRANSCRIPCION_FALLIDA, TRANSCRIPCION_SIN_RESPUESTA, TOPE_IP, TOPE_DIA
     }
 }

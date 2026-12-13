@@ -20,6 +20,19 @@ assistant:
     # su proyecto de Cloudflare Pages (solo él las publica), para ver el chat antes de subirlo.
     allowed-origins: ${WEB_CHAT_ORIGINS:https://pablocoviza.com,https://*.pablocoviza-com.pages.dev}
     name: Pablo Coviza
+    # El micrófono del chat (docs/chat-web-api.md, «Audio»; decidido por Pablo el 12/12/2026): POST /web/chat-audio pasa a
+    # texto lo que graba el visitante y se lo devuelve para que lo envíe él; no contesta. Español e inglés: la lista de
+    # idiomas de las notas de voz de WhatsApp (assistant.voice.transcription.languages) es otra y no se toca. Topes:
+    # 30 s por audio, 5 por conversación, 10 por IP y 100 del chat entero al día, y 1 € de transcripción al mes (unos
+    # 69 minutos a 0,016 $ el minuto). Pasado un tope, el micrófono dice que se escriba.
+    audio:
+      enabled: ${WEB_CHAT_AUDIO_ENABLED:false}
+      max-seconds: 30
+      max-per-conversation-per-day: 5
+      max-per-ip-per-day: 10
+      max-per-day: 100
+      monthly-budget-eur: 1
+      languages: es-ES,en-US
     # Más largo que en WhatsApp (400): aquí explica, pone ejemplos del negocio de quien pregunta y cierra.
     max-output-tokens: 700
     max-message-chars: 500

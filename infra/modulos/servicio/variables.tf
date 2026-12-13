@@ -110,6 +110,12 @@ variable "chat_web" {
   default     = false
 }
 
+variable "chat_web_audio" {
+  description = "Enciende el micrófono del chat de la web de Pablo (POST /web/chat-audio, docs/chat-web-api.md, «Audio»): WEB_CHAT_AUDIO_ENABLED. Solo tiene efecto con chat_web. Transcribe con Chirp 3, con la cuenta del servicio y el proyecto del entorno, como las notas de voz."
+  type        = bool
+  default     = false
+}
+
 variable "correo" {
   description = "Avisos por correo al negocio y a Pablo (Scaleway): ASSISTANT_EMAIL_ENABLED. Necesita secret-key, project-id y operator-address en assistant-secrets (infra/README.md, paso 14)."
   type        = bool

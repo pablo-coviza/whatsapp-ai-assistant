@@ -106,6 +106,8 @@ module "servicio" {
   publico = true
   # El chat de la web de Pablo (docs/pendientes.md, «Chat en pablocoviza.com»): vive en prd, con la demo.
   chat_web = true
+  # Su micrófono (docs/pendientes.md, «Español e inglés, por texto y por audio», tanda B; decidido por Pablo el 12/12/2026).
+  chat_web_audio = true
   # Claude Haiku 5.5 en Vertex (europe-west1) como primer eslabón y Gemini de respaldo (decidido por Pablo el 12/11/2026).
   # Encendido el 22/11/2026: Google concedió en prd 60 peticiones, 600.000 tokens de entrada y 30.000 de salida por
   # minuto (leído en Cloud Quotas), y la prueba del paso 5 de infra/vertex.md contestó 200 en prd.

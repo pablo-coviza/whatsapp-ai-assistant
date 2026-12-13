@@ -66,6 +66,6 @@ class WebChatSpendTest {
         Integer perDay = (Integer) overrides.get("max-messages-per-day");
         return new AssistantProperties.WebChatConfig(true, List.of("https://peluquerialola.example"),
                 "Peluquería Lola", "Eres el asistente de la web de Peluquería Lola.", null, null, null, null, null, null,
-                null, perDay, null, null, false);
+                null, perDay, null, null, false, null);
     }
 }

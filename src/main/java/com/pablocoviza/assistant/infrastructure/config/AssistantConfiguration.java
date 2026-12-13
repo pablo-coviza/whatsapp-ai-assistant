@@ -450,11 +450,19 @@ public class AssistantConfiguration {
         return new VoiceSwitch(repository, clock, voice != null && voice.defaultOn());
     }
 
-    /** La etapa de voz: de la nota de un cliente a su texto. Con la voz apagada nadie la llama. */
+    /**
+     * La etapa de voz: de la nota de un cliente a su texto. Con la voz apagada nadie la llama. A quien ya escribe en
+     * valenciano se le escucha con castellano y valenciano en vez de castellano e inglés: en una llamada solo caben
+     * dos idiomas (docs/voz/03-diseno.md, 3.6).
+     */
     @Bean
     VoiceNoteService voiceNoteService(VoiceSettings voiceSettings, MediaDownloader downloader,
-            TranscriptionPort transcription, VoiceQuota voiceQuota, AttentionTelemetry telemetry, Clock clock) {
-        return new VoiceNoteService(voiceSettings, downloader, transcription, voiceQuota, telemetry, clock);
+            TranscriptionPort transcription, VoiceQuota voiceQuota, AttentionTelemetry telemetry, Clock clock,
+            AssistantProperties properties, ObjectProvider<GoogleAccessTokens> existing) {
+        TranscriptionPort valencian = transcription instanceof ChirpTranscriptionAdapter
+                ? chirp(properties, ChirpSettings.VALENCIAN_LANGUAGES, existing, clock, "assistant.voice")
+                : transcription;
+        return new VoiceNoteService(voiceSettings, downloader, transcription, valencian, voiceQuota, telemetry, clock);
     }
 
     /** Los topes y el coste de las notas de voz, con las mismas cuotas y avisos que el resto de la atención. */
@@ -568,9 +576,36 @@ public class AssistantConfiguration {
             throw new IllegalStateException("assistant.voice está encendido y assistant.voice.transcription no vale:"
                     + " hacen falta el proyecto (GCP_PROJECT), los idiomas (es-ES) y una espera positiva");
         }
+        return new ChirpTranscriptionAdapter(settings, lazyTokens(existing), clock);
+    }
+
+    /**
+     * El mismo Chirp 3, en el mismo punto y con el mismo proyecto que las notas de voz, pero con otros idiomas: los del
+     * micrófono de un chat de la web (WebChatConfiguration) o los de quien escribe en valenciano por WhatsApp. En una
+     * llamada solo caben dos idiomas (docs/voz/03-diseno.md, 3.6). Si falta el
+     * proyecto o la dirección no vale, la aplicación no arranca: quien la pide la necesita.
+     */
+    static TranscriptionPort chirp(AssistantProperties properties, List<String> languages,
+            ObjectProvider<GoogleAccessTokens> existing, Clock clock, String where) {
+        AssistantProperties.Voice v = properties.voice();
+        AssistantProperties.Transcription t = v == null ? null : v.transcription();
+        String baseUrl = t == null || isBlank(t.baseUrl()) ? ChirpSettings.DEFAULT_BASE_URL : t.baseUrl();
+        requireSpeechEndpoint(baseUrl);
+        try {
+            return new ChirpTranscriptionAdapter(new ChirpSettings(baseUrl, t == null ? null : t.project(), languages,
+                    t == null || t.timeout() == null ? ChirpSettings.DEFAULT_TIMEOUT : t.timeout()),
+                    lazyTokens(existing), clock);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(where + " está encendido y la transcripción no vale: hacen falta el proyecto"
+                    + " (assistant.voice.transcription.project, GCP_PROJECT) y los idiomas como es-ES o en-US");
+        }
+    }
+
+    /** Las credenciales de la aplicación, buscadas la primera vez que haga falta un token y no al arrancar. */
+    private static GoogleAccessTokens lazyTokens(ObjectProvider<GoogleAccessTokens> existing) {
         GoogleAccessTokens ready = existing.getIfAvailable();
         AtomicReference<GoogleAccessTokens> created = new AtomicReference<>(ready);
-        GoogleAccessTokens tokens = () -> {
+        return () -> {
             GoogleAccessTokens current = created.get();
             if (current == null) {
                 synchronized (created) {
@@ -583,7 +618,6 @@ public class AssistantConfiguration {
             }
             return current.token();
         };
-        return new ChirpTranscriptionAdapter(settings, tokens, clock);
     }
 
     @Bean

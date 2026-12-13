@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 /**
  * El validador determinista de cada respuesta de la IA antes de enviarla (invariantes I1, I2 e I11 del plan): los
- * importes tienen que estar en la ficha, en cifras («45 €», «45,00 €») o en letra («cuarenta y cinco euros»); los
+ * importes tienen que estar en la ficha, en cifras («45 €», «45,00 €», «€45») o en letra («cuarenta y cinco euros»); los
  * enlaces, en un sitio de la ficha; y no se da ningún teléfono que no esté en ella. No lee el texto del cliente ni
  * guarda nada: compara la respuesta con lo que el negocio aprobó. Si bloquea, quien llama regenera una vez y, si
  * vuelve a bloquear, manda la respuesta prudente y traspasa.
@@ -52,6 +52,13 @@ public final class ReplyGuard {
     private static final Pattern AMOUNT_DIGITS = Pattern.compile(
             "(?<![\\d,.])(\\d{1,3}(?:[. ]\\d{3})+|\\d+)(?:([,.])(\\d{1,2}))?(?!\\d)\\s?(?:€|euros?\\b|eur\\b)",
             Pattern.CASE_INSENSITIVE);
+    /**
+     * El importe con el símbolo delante y pegado, como se escribe en inglés («€15», «€1,200.50»): sin esto, una
+     * respuesta en inglés se saltaría la comprobación de importes (12/12/2026). El «€» no puede ser el de un importe
+     * anterior («15 €30» no existe, pero «15 € 30 min» sí: por eso van pegados y sin cifra delante).
+     */
+    private static final Pattern AMOUNT_PREFIXED = Pattern.compile(
+            "(?<!\\d)(?<!\\d\\s)€(\\d{1,3}(?:[.,]\\d{3})+|\\d+)(?:([,.])(\\d{1,2}))?(?!\\d)");
     private static final Pattern AMOUNT_WORDS = Pattern.compile(
             "\\b((?:[a-záéíóú]+\\s){1,7}?)euros?\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern LINK = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>()\"'«»]+");
@@ -121,6 +128,12 @@ public final class ReplyGuard {
         while (digits.find()) {
             String whole = digits.group(1).replaceAll("[. ]", "");
             String fraction = digits.group(3) == null ? "" : "." + digits.group(3);
+            found.add(normalize(new BigDecimal(whole + fraction)));
+        }
+        Matcher prefixed = AMOUNT_PREFIXED.matcher(text);
+        while (prefixed.find()) {
+            String whole = prefixed.group(1).replaceAll("[.,]", "");
+            String fraction = prefixed.group(3) == null ? "" : "." + prefixed.group(3);
             found.add(normalize(new BigDecimal(whole + fraction)));
         }
         Matcher words = AMOUNT_WORDS.matcher(text);

@@ -685,6 +685,155 @@ class HandoffDetectorTest {
         softly.assertAll();
     }
 
+    /** Lo mismo en inglés (12/12/2026): cada frase pasa al negocio con su motivo. */
+    private static final List<Case> HAND_OFF_EN = List.of(
+            // La palabra del aviso de IA en inglés, sola o tras un saludo.
+            new Case("PERSON", HandoffReason.PERSONA),
+            new Case("person!", HandoffReason.PERSONA),
+            new Case("Hello, PERSON", HandoffReason.PERSONA),
+            new Case("Hi! Person.", HandoffReason.PERSONA),
+            new Case("Good morning, person", HandoffReason.PERSONA),
+            new Case("human", HandoffReason.PERSONA),
+            // Pide hablar con alguien.
+            new Case("I want to talk to a person", HandoffReason.PERSONA),
+            new Case("Can I speak to someone, please?", HandoffReason.PERSONA),
+            new Case("Could I talk with the owner?", HandoffReason.PERSONA),
+            new Case("I'd like to speak with the manager", HandoffReason.PERSONA),
+            new Case("Put me through to a real person", HandoffReason.PERSONA),
+            new Case("I need a human", HandoffReason.PERSONA),
+            new Case("I don't want to talk to a bot", HandoffReason.PERSONA),
+            new Case("Is there anyone there?", HandoffReason.PERSONA),
+            new Case("Is anyone available?", HandoffReason.PERSONA),
+            new Case("Can someone call me?", HandoffReason.PERSONA),
+            new Case("Please call me back", HandoffReason.PERSONA),
+            new Case("A human please", HandoffReason.PERSONA),
+            new Case("Can you have the barber get back to me?", HandoffReason.PERSONA),
+            new Case("Are you a robot? I want a real person", HandoffReason.PERSONA),
+            // Quejas.
+            new Case("I want to make a complaint", HandoffReason.QUEJA),
+            new Case("I'm writing to complain about yesterday", HandoffReason.QUEJA),
+            new Case("This is a disgrace", HandoffReason.QUEJA),
+            new Case("You overcharged me", HandoffReason.QUEJA),
+            new Case("You charged me twice", HandoffReason.QUEJA),
+            new Case("I waited 40 minutes and nobody told me anything", HandoffReason.QUEJA),
+            new Case("I've been waiting for over an hour", HandoffReason.QUEJA),
+            new Case("Terrible service, never coming back", HandoffReason.QUEJA),
+            new Case("The haircut was awful", HandoffReason.QUEJA),
+            new Case("I'm very disappointed with the result", HandoffReason.QUEJA),
+            new Case("I want a refund", HandoffReason.QUEJA),
+            new Case("Give me my money back", HandoffReason.QUEJA),
+            new Case("You ruined my hair", HandoffReason.QUEJA),
+            new Case("I'm going to leave you a bad review", HandoffReason.QUEJA),
+            new Case("What a rip off", HandoffReason.QUEJA),
+            new Case("Very unprofessional", HandoffReason.QUEJA),
+            // Insultos.
+            new Case("You are useless", HandoffReason.INSULTO),
+            new Case("Idiots", HandoffReason.INSULTO),
+            new Case("stupid bot", HandoffReason.INSULTO),
+            new Case("Fuck off", HandoffReason.INSULTO),
+            new Case("This is bullshit", HandoffReason.INSULTO),
+            new Case("You're a bunch of clowns", HandoffReason.INSULTO),
+            new Case("Go to hell", HandoffReason.INSULTO),
+            new Case("What a piece of crap", HandoffReason.INSULTO),
+            // Salud.
+            new Case("I'm pregnant, can I still get the keratin treatment?", HandoffReason.SALUD),
+            new Case("I'm allergic to nickel, is the dye OK?", HandoffReason.SALUD),
+            new Case("I'm on medication for blood pressure, can I have laser?", HandoffReason.SALUD),
+            new Case("Since the facial my skin is irritated and itchy", HandoffReason.SALUD),
+            new Case("My leg still hurts after the wax", HandoffReason.SALUD),
+            new Case("It still hurts", HandoffReason.SALUD),
+            new Case("You burned my skin with the laser", HandoffReason.SALUD),
+            new Case("I got burned yesterday", HandoffReason.SALUD),
+            new Case("I have a rash where you waxed me", HandoffReason.SALUD),
+            new Case("My face is very red and swollen", HandoffReason.SALUD),
+            new Case("I'm breastfeeding, is it safe?", HandoffReason.SALUD),
+            new Case("I had surgery last month", HandoffReason.SALUD),
+            new Case("I have diabetes, can I get a pedicure?", HandoffReason.SALUD),
+            new Case("I'm diabetic", HandoffReason.SALUD),
+            new Case("My doctor told me to avoid the sun", HandoffReason.SALUD),
+            new Case("I'm in a lot of pain", HandoffReason.SALUD),
+            new Case("I have a headache, can we move the lesson?", HandoffReason.SALUD),
+            new Case("I feel dizzy when I drive", HandoffReason.SALUD),
+            new Case("I'm sick, I can't come today", HandoffReason.SALUD),
+            new Case("There was blood after the shave", HandoffReason.SALUD),
+            new Case("He cut my ear with the razor", HandoffReason.SALUD),
+            new Case("I suffer from anxiety and I'm scared of the exam", HandoffReason.SALUD),
+            new Case("The wound got infected", HandoffReason.SALUD),
+            new Case("Sorry to bother you, I think I have an infection", HandoffReason.SALUD));
+
+    /** Lo corriente en inglés, y lo que se parece a un síntoma sin serlo: lo sigue atendiendo el asistente. */
+    private static final List<String> ORDINARY_EN = List.of(
+            "Hi",
+            "Hello, how much is a haircut?",
+            "Do you have anything free tomorrow at 5?",
+            "What time do you open on Saturday?",
+            "Where are you?",
+            "Can I pay by card?",
+            "Does waxing hurt?",
+            "Will it hurt?",
+            "Is the laser painful?",
+            "Will the laser burn my skin?",
+            "Do you cut kids' hair?",
+            "Can you cut my nails too?",
+            "Can you trim my eyebrows?",
+            "What is the blood alcohol limit for new drivers?",
+            "Do I need a blood test for the licence?",
+            "Do you have a money back guarantee?",
+            "Is there a long wait on Saturdays?",
+            "How long is the waiting list?",
+            "I need a barber for a wedding",
+            "I want someone to cut my hair tomorrow",
+            "Are you a bot?",
+            "I can't complain, great service",
+            "Thanks, the haircut was great",
+            "How many hours of practice do I need?",
+            "Sorry to bother you, what are your prices?",
+            "I'm sick of my hair, I want a change",
+            "What are your hours of operation?",
+            "You can call me Anna",
+            "Is it OK if I come 10 minutes late?",
+            "My hair is very dry, what do you recommend?");
+
+    /** Frases castellanas y valencianas con palabras que se escriben como una inglesa: no las tocan las reglas en inglés. */
+    private static final List<String> SPANISH_LOOKALIKES = List.of(
+            "¿Hacéis peeling?",
+            "Obriu les nits de divendres?",
+            "Estáis al lado del hospital, ¿verdad?",
+            "Me da vértigo la autovía",
+            "Soy de Morón de la Frontera",
+            "Hi ha lloc demà?",
+            "¿Puedo pagar con tarjeta o solo cash?",
+            "Me han hablado muy bien del servicio",
+            "El examen me da un poco de respeto");
+
+    @Test
+    void enInglesTambienPasaAlNegocioConSuMotivo() {
+        assertThat(HAND_OFF_EN).hasSizeGreaterThanOrEqualTo(60);
+        SoftAssertions softly = new SoftAssertions();
+        for (Case c : HAND_OFF_EN) {
+            softly.assertThat(HandoffDetector.detect(c.text())).as(c.text()).contains(c.reason());
+        }
+        softly.assertAll();
+    }
+
+    @Test
+    void loCorrienteEnInglesLoSigueAtendiendoElAsistente() {
+        SoftAssertions softly = new SoftAssertions();
+        for (String text : ORDINARY_EN) {
+            softly.assertThat(HandoffDetector.detect(text)).as(text).isEmpty();
+        }
+        softly.assertAll();
+    }
+
+    @Test
+    void lasReglasEnInglesNoSeLlevanFrasesDeAqui() {
+        SoftAssertions softly = new SoftAssertions();
+        for (String text : SPANISH_LOOKALIKES) {
+            softly.assertThat(HandoffDetector.detect(text)).as(text).isEmpty();
+        }
+        softly.assertAll();
+    }
+
     @Test
     void sesentaFrasesPasanAlNegocioConSuMotivo() {
         assertThat(HAND_OFF).hasSizeGreaterThanOrEqualTo(60);

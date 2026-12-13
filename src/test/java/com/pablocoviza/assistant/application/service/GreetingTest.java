@@ -97,6 +97,21 @@ class GreetingTest {
     }
 
     /** Lo que queda tras los saludos del principio, para comparar palabras sueltas (HandoffDetector). */
+    /** En inglés (12/12/2026): se saluda en inglés, y «hi ha» es valenciano. */
+    @Test
+    void enInglesSeSaludaEnIngles() {
+        assertThat(Greeting.replyTo("Hi, do you have anything tomorrow?")).contains("Hi!");
+        assertThat(Greeting.replyTo("Hello! How much is a haircut?")).contains("Hi!");
+        assertThat(Greeting.replyTo("Good morning, I'd like an appointment")).contains("Good morning!");
+        assertThat(Greeting.replyTo("Good afternoon. Are you open?")).contains("Good afternoon!");
+        assertThat(Greeting.replyTo("Good evening, are you open?")).contains("Good evening!");
+        assertThat(Greeting.replyTo("Hello")).as("solo el saludo").isEmpty();
+        assertThat(Greeting.replyTo("Hi ha lloc demà?")).as("valenciano").isEmpty();
+        assertThat(Greeting.replyTo("Hi han cites per a hui?")).as("valenciano").isEmpty();
+        assertThat(Greeting.replyTo("Higiene facial, ¿cuánto cuesta?")).isEmpty();
+        assertThat(Greeting.withoutGreeting("Hello, PERSON")).isEqualTo(", person");
+    }
+
     @Test
     void sinElSaludoQuedaElResto() {
         assertThat(Greeting.withoutGreeting("Hola, PERSONA")).isEqualTo(", persona");

@@ -15,8 +15,7 @@ This is a public copy of a private repository, published as a work sample.
 - **It is live.** The chat on [pablocoviza.com](https://pablocoviza.com) runs on this code, with the
   quotas, model chain, cost accounting and telemetry described below, and stays there as a running
   showcase. Its prompt is in Spanish and tells it to answer in the visitor's language.
-- The WhatsApp side is live as well, on a demo number for a demo barbershop. New development has been
-  paused since December 2026.
+- The WhatsApp side is live as well, on a demo number for a demo barbershop.
 - The code, the tests and the Terraform are the real ones. What was left out is listed in
   [What was removed](#what-was-removed).
 - **Code comments, event names and test names are in Spanish**, as in the original. This README and
@@ -52,6 +51,36 @@ The same core also serves a web chat with its own limits (`/web/chat`), transcri
 notes (Chirp 3 on Speech-to-Text, answered in writing), onboards a business with Meta Embedded Signup,
 gives the business a small panel, and books, changes and cancels appointments behind a calendar port.
 The calendar adapter today is Firestore-backed and is the one the demo business uses.
+
+## Languages and voice
+
+Business profiles are written in Spanish and say "answer in Spanish". English was added on top without
+touching them.
+
+- **English on WhatsApp.** `ReplyLanguage` decides per message, from word lists, whether the contact
+  writes in English. With no signal in the message (a "ok", a number) it looks at the contact's earlier
+  messages, and defaults to Spanish.
+- **The Spanish prompt does not change.** For an English message one language rule is appended after
+  the fixed rules (`ConversationPrompt.ENGLISH`). A Spanish message sends the model exactly what it
+  sent before.
+- **Fixed texts and hand-off in English.** Replies that do not come from the model (AI notice, apologies,
+  voice note limits, hand-off to a person) have English versions in `EnglishTexts`, and `HandoffRulesEn` detects
+  a request for a person, a complaint, an insult or a health question written in English.
+- **Booking is still Spanish only.** In English the assistant says so and offers a person. It never
+  claims an appointment was booked.
+- **Voice notes in two languages per request.** Speech-to-Text answered 400 to a request with three
+  language codes, so `ChirpSettings` refuses to start with more than two. Notes are heard as Spanish and
+  English. A contact who has been writing in Valencian is heard as Valencian and Spanish instead, and
+  the model is told to answer that note in Valencian even when the transcript comes back in
+  Spanish.
+- **Microphone on the web chat.** `POST /web/chat-audio` transcribes a recording of up to 30 seconds,
+  in Spanish or English, and returns the text for the visitor to send. It does not answer. It has its
+  own caps: 5 recordings per conversation, 10 per IP and 100 in total per day, and 1 € of transcription
+  per month.
+
+The English and Valencian rules were checked by hand on the demo number, by text and by voice note.
+They have not been measured with an eval set, and the language pairs have not been run against a
+labelled audio set.
 
 ## Reliability
 
@@ -113,7 +142,7 @@ Telemetry is one JSON line per fact, written to a dedicated logger and routed by
 bucket. Metrics, alerts and dashboards are derived from those lines and defined as code in
 `infra/modulos/observabilidad`. Details in [docs/observability.md](docs/observability.md).
 
-- **Events:** 18 event types, 41 versioned JSON Schemas in `src/main/resources/eventos`. No free-text
+- **Events:** 18 event types, 42 versioned JSON Schemas in `src/main/resources/eventos`. No free-text
   fields, every field always present, no extra fields. A published schema never changes: its SHA-256 is
   pinned, and a change means a new version.
 - **Metrics:** 27 log-based metrics declared in one catalog (`metricas.json`). Labels only come from
@@ -131,7 +160,7 @@ bucket. Metrics, alerts and dashboards are derived from those lines and defined 
 mvn verify
 ```
 
-About 1,700 tests. Adapters are tested with the real SDKs against a local HTTP server, not with mocked
+More than 1,700 tests. Adapters are tested with the real SDKs against a local HTTP server, not with mocked
 libraries. The Firestore tests need the official emulator and are skipped without it:
 
 ```bash

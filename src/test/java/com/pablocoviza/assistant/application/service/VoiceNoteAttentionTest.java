@@ -90,6 +90,8 @@ class VoiceNoteAttentionTest {
     private final FakeTelemetry telemetry = new FakeTelemetry();
     private final FakeMediaDownloader downloader = new FakeMediaDownloader();
     private final FakeTranscription transcription = new FakeTranscription();
+    /** La que espera castellano y valenciano: solo para quien ya escribe en valenciano. */
+    private final FakeTranscription transcriptionValencian = new FakeTranscription();
     private VoiceSettings voice = VoiceSettings.on();
     /** El interruptor por negocio: encendido para todos, salvo que un test ponga otro. */
     private VoiceSwitch voiceSwitch = new VoiceSwitch(business -> Optional.of(true), clock);
@@ -435,6 +437,141 @@ class VoiceNoteAttentionTest {
         assertThat(pauses.pausedUntil(NORA.id(), pseudonym())).isEmpty();
     }
 
+    // En inglés (12/12/2026): el idioma de la respuesta sale de la transcripción.
+
+    /** Quien pide una persona en un audio en inglés pasa al negocio y se le dice en inglés. */
+    @Test
+    void pedirUnaPersonaEnUnAudioEnInglesPasaAlNegocioYSeLeDiceEnIngles() {
+        transcription.hearing("Hi, I'd like to talk to a person, please", "en-us");
+
+        AttentionResult result = service().attend(note());
+
+        assertThat(result).isInstanceOf(AttentionResult.Delegated.class);
+        assertThat(claude.calls()).isZero();
+        assertThat(sent).containsExactly("OK. I'm passing your message to Estudio Nora so a person can answer you."
+                + " Until then I won't reply here.");
+        assertThat(pauses.pausedUntil(NORA.id(), pseudonym())).isPresent();
+        assertThat(telemetry.of(Attention.class)).singleElement().satisfies(attention -> {
+            assertThat(attention.reason()).isEqualTo(Reason.PERSONA);
+            assertThat(attention.origin()).isEqualTo(Origin.AUDIO);
+        });
+    }
+
+    /** Una pregunta en un audio en inglés llega a la IA con la norma de idioma. */
+    @Test
+    void unaPreguntaEnUnAudioEnInglesLlegaALaIaConLaNormaDeIdioma() {
+        transcription.hearing("How much is a facial cleansing?", "en-us");
+        claude.replyingWith("I'd rather not guess: type PERSON and someone will tell you.");
+
+        AttentionResult result = service().attend(note());
+
+        assertThat(result).isInstanceOf(AttentionResult.Replied.class);
+        assertThat(claude.lastRequest().instructions())
+                .isEqualTo(ConversationPrompt.instructions(NORA.instructions(), List.of(), ReplyLanguage.EN, false));
+        assertThat(claude.lastRequest().customerMessage()).contains("How much is a facial cleansing?");
+    }
+
+    /** Un audio que no llega a transcribirse no dice el idioma: manda lo que el cliente escribió antes. */
+    @Test
+    void unaNotaLargaTrasEscribirEnInglesRecibeSuTextoFijoEnIngles() {
+        AttendMessageService service = service();
+        service.attend(text("Hello, what are your opening hours?"));
+        clock.advance(Duration.ofMinutes(1));
+        downloader.note(Duration.ofSeconds(75));
+
+        service.attend(note());
+
+        assertThat(sent.getLast()).isEqualTo("Your voice note is long and I can't listen to all of it. Could you send one"
+                + " under a minute or type it?");
+        assertThat(transcription.calls()).isEmpty();
+    }
+
+    /**
+     * En una llamada a Chirp 3 solo caben dos idiomas. La pareja principal es castellano e inglés; a quien ya escribe
+     * en valenciano se le escucha con castellano y valenciano, y si vuelve al castellano o al inglés, con la principal.
+     */
+    @Test
+    void laParejaDeIdiomasDeLaNotaSaleDeLaConversacion() {
+        AttendMessageService service = service();
+        service.attend(note());
+        assertThat(transcription.calls()).as("sin nada antes, la principal").hasSize(1);
+        assertThat(transcriptionValencian.calls()).isEmpty();
+
+        clock.advance(Duration.ofMinutes(1));
+        service.attend(text("Bon dia, quant costa una neteja facial?"));
+        clock.advance(Duration.ofMinutes(1));
+        transcriptionValencian.hearing("I obriu els dissabtes?", "ca-es");
+        service.attend(note());
+        assertThat(transcriptionValencian.calls()).as("tras escribir en valenciano").hasSize(1);
+        assertThat(transcription.calls()).hasSize(1);
+        assertThat(claude.lastRequest().customerMessage()).contains("I obriu els dissabtes?");
+
+        // La nota en valenciano queda en la memoria: la siguiente se escucha igual.
+        clock.advance(Duration.ofMinutes(1));
+        service.attend(note());
+        assertThat(transcriptionValencian.calls()).hasSize(2);
+
+        clock.advance(Duration.ofMinutes(1));
+        service.attend(text("Hello, what are your opening hours?"));
+        clock.advance(Duration.ofMinutes(1));
+        service.attend(note());
+        assertThat(transcription.calls()).as("tras escribir en inglés, la principal").hasSize(2);
+        assertThat(transcriptionValencian.calls()).hasSize(2);
+    }
+
+    /**
+     * Chirp 3 da por castellano parte de los audios en valenciano y los escribe en castellano (visto por Pablo en
+     * producción el 12/12/2026): la IA recibe la norma de contestar en valenciano. Solo en esa nota: ni en la de quien
+     * no escribía en valenciano ni en su siguiente mensaje escrito.
+     */
+    @Test
+    void laNotaDeQuienEscribiaEnValencianoSeContestaEnValencianoAunqueSalgaEnCastellano() {
+        AttendMessageService service = service();
+        service.attend(note());
+        assertThat(claude.lastRequest().instructions()).as("sin valenciano antes, lo de siempre")
+                .isEqualTo(ConversationPrompt.instructions(NORA.instructions()));
+
+        clock.advance(Duration.ofMinutes(1));
+        service.attend(text("Bon dia, quant costa una neteja facial?"));
+        assertThat(claude.lastRequest().instructions()).as("el texto en valenciano, lo de siempre")
+                .isEqualTo(ConversationPrompt.instructions(NORA.instructions()));
+
+        clock.advance(Duration.ofMinutes(1));
+        transcriptionValencian.hearing("¿Y abrís los sábados?", "es-es");
+        service.attend(note());
+        assertThat(claude.lastRequest().instructions())
+                .isEqualTo(ConversationPrompt.instructions(NORA.instructions(), List.of(), ReplyLanguage.VA, false))
+                .endsWith("tu respuesta entera sigue siendo [NO_SE].");
+    }
+
+    /** Si quien escribía en valenciano manda la nota en inglés, manda el inglés. */
+    @Test
+    void laNotaEnInglesDeQuienEscribiaEnValencianoSeContestaEnIngles() {
+        AttendMessageService service = service();
+        service.attend(text("Bon dia, quant costa una neteja facial?"));
+        clock.advance(Duration.ofMinutes(1));
+        transcriptionValencian.hearing("How much is a facial cleansing?", "en-us");
+
+        service.attend(note());
+
+        assertThat(claude.lastRequest().instructions())
+                .isEqualTo(ConversationPrompt.instructions(NORA.instructions(), List.of(), ReplyLanguage.EN, false));
+    }
+
+    /** Y si no se entiende nada tras escribir en inglés, se le pide en inglés que lo escriba. */
+    @Test
+    void siNoSeEntiendeNadaTrasEscribirEnInglesSeLePideEnIngles() {
+        AttendMessageService service = service();
+        service.attend(text("Hello, what are your opening hours?"));
+        clock.advance(Duration.ofMinutes(1));
+        transcription.hearing("");
+
+        service.attend(note());
+
+        assertThat(sent.getLast()).isEqualTo(com.pablocoviza.assistant.application.settings.EnglishTexts.DEFAULT.audioUnclear());
+        assertThat(notices).isEmpty();
+    }
+
     /** Meta reintenta el mismo audio: una sola descarga y una sola transcripción (pieza 2 del plan de tests). */
     @Test
     void elReintentoDeMetaDelMismoAudioNoSeDescargaNiSeTranscribeOtraVez() {
@@ -520,7 +657,7 @@ class VoiceNoteAttentionTest {
                 controls,
                 null,
                 voice,
-                new VoiceNoteService(voice, downloader, transcription, TestVoice.quota(usage, telemetry, clock), telemetry,
+                new VoiceNoteService(voice, downloader, transcription, transcriptionValencian, TestVoice.quota(usage, telemetry, clock), telemetry,
                         clock),
                 voiceSwitch);
     }

@@ -258,13 +258,15 @@ assistant:
       hosts:
         - lookaside.fbsbx.com
     # La transcripción: Chirp 3 en la multirregión eu de Speech-to-Text V2 (docs/voz/02-adr-transcripcion.md), con la
-    # cuenta de servicio de la aplicación. Castellano primero: el orden que mejor salió en el banco de pruebas.
+    # cuenta de servicio de la aplicación. Castellano e inglés, la pareja principal (decidido por Pablo el 12/12/2026).
+    # Dos idiomas como mucho: ese día, con tres, fallaron todas las notas de voz en producción. A quien ya escribe en
+    # valenciano se le escucha con es-ES y ca-ES, que no se configuran aquí (docs/voz/03-diseno.md, 3.6).
     transcription:
       base-url: https://eu-speech.googleapis.com
       project: ${GCP_PROJECT:}
       languages:
         - es-ES
-        - ca-ES
+        - en-US
       timeout: 8s
     # Los topes de gasto de la voz (docs/voz/03-diseno.md, 3.13; decididos por Pablo el 12/11/2026). Euros de voz al
     # mes por negocio (de los 10 de su presupuesto) y por demo; a qué porcentaje se avisa a Pablo; segundos de audio

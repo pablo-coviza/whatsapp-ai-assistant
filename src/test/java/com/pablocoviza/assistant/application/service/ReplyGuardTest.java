@@ -43,7 +43,12 @@ class ReplyGuardTest {
             Abrimos a las 10:00 y a las 16:30, el 26/10/2026.      |
             Tenemos 1.000 clientes y 2 salas.                      |
             Llámanos al 96 123 45 67 si lo prefieres.              |
+            The facial is €30 and the manicure is €15.50.          |
+            The pack of five facials is €120.                      |
+            El facial cuesta 30 € 45 min.                          |
             Son 45 €.                                              | IMPORTE
+            It costs €45.                                          | IMPORTE
+            The pack is €1,200.                                    | IMPORTE
             Cuesta cuarenta y cinco euros.                         | IMPORTE
             Hay un bono de 1.000 € al año.                         | IMPORTE
             La manicura son 15 € (sin céntimos).                   | IMPORTE

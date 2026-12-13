@@ -1,6 +1,7 @@
 package com.pablocoviza.assistant.infrastructure.config;
 
 import com.pablocoviza.assistant.application.port.in.AnswerWebChatUseCase;
+import com.pablocoviza.assistant.application.port.in.TranscribeWebChatAudioUseCase;
 import com.pablocoviza.assistant.application.port.out.AttentionTelemetry;
 import com.pablocoviza.assistant.application.port.out.BusinessNotifier;
 import com.pablocoviza.assistant.application.port.out.OperatorNotifier;
@@ -8,21 +9,26 @@ import com.pablocoviza.assistant.application.port.out.UsageRepository;
 import com.pablocoviza.assistant.application.service.AiProviderChain;
 import com.pablocoviza.assistant.application.service.CostCalculator;
 import com.pablocoviza.assistant.application.service.Pseudonymizer;
+import com.pablocoviza.assistant.application.service.WebChatAudioService;
 import com.pablocoviza.assistant.application.service.WebChatService;
 import com.pablocoviza.assistant.application.settings.QuotaLimits;
 import com.pablocoviza.assistant.application.settings.ReplySettings;
+import com.pablocoviza.assistant.application.settings.WebChatAudioSettings;
 import com.pablocoviza.assistant.application.settings.WebChatSettings;
 import com.pablocoviza.assistant.domain.model.BusinessId;
 import com.pablocoviza.assistant.domain.model.MetaPayer;
+import com.pablocoviza.assistant.driven.gcp.GoogleAccessTokens;
 import com.pablocoviza.assistant.driving.web.AnyWebChatEnabled;
 import com.pablocoviza.assistant.driving.web.WebChatRouting;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
@@ -154,6 +160,52 @@ public class WebChatConfiguration {
                 clock, telemetry);
     }
 
+    /**
+     * El micrófono de los chats que lo llevan encendido (audio.enabled), cada uno con sus topes y sus idiomas. Sin
+     * ninguno, el caso de uso existe y no conoce ningún chat: la ruta /web/chat-audio contesta 404.
+     */
+    @Bean
+    TranscribeWebChatAudioUseCase transcribeWebChatAudioUseCase(AssistantProperties properties, QuotaLimits limits,
+            Pseudonymizer pseudonymizer, UsageRepository usage, CostCalculator costs, BusinessNotifier businessNotifier,
+            OperatorNotifier operatorNotifier, Clock clock, AttentionTelemetry telemetry,
+            ObjectProvider<GoogleAccessTokens> tokens) {
+        List<WebChatAudioService.AudioChat> chats = new ArrayList<>();
+        audioEnabled(properties).forEach((id, chat) -> {
+            // El gasto de transcripción se suma al de voz del mes de ese id. Si el chat es además un negocio de WhatsApp,
+            // sus notas de voz y los audios de su web compartirían contador con topes distintos: hasta que haga falta,
+            // el micrófono es solo para los chats que no son un negocio de WhatsApp (el de Pablo).
+            if (properties.businesses().stream().anyMatch(b -> b.id().equals(id))) {
+                throw new IllegalStateException("assistant.web-chats." + id + ".audio está encendido y " + id
+                        + " es un negocio de WhatsApp: el micrófono de la web aún no vale para esos chats");
+            }
+            WebChatSettings settings = settings(id, chat, properties, limits);
+            WebChatAudioSettings audio = audioSettings(id, chat.audio(), settings);
+            chats.add(new WebChatAudioService.AudioChat(settings, audio, AssistantConfiguration.chirp(
+                    properties, audio.languages(), tokens, clock, "assistant.web-chats." + id + ".audio")));
+        });
+        return new WebChatAudioService(chats, pseudonymizer, usage, costs, businessNotifier, operatorNotifier,
+                telemetry, clock);
+    }
+
+    /** Lo del chat; lo que falte, lo decidido por Pablo el 12/12/2026 (WebChatAudioSettings). */
+    static WebChatAudioSettings audioSettings(String id, AssistantProperties.WebChatAudioConfig c,
+            WebChatSettings chat) {
+        try {
+            return new WebChatAudioSettings(new BusinessId(id),
+                    c.maxSeconds() == null ? WebChatAudioSettings.DEFAULT_MAX_DURATION : Duration.ofSeconds(c.maxSeconds()),
+                    or(c.maxBytes(), WebChatAudioSettings.DEFAULT_MAX_BYTES),
+                    or(c.maxPerConversationPerDay(), WebChatAudioSettings.DEFAULT_MAX_PER_CONVERSATION_PER_DAY),
+                    or(c.maxPerIpPerDay(), WebChatAudioSettings.DEFAULT_MAX_PER_IP_PER_DAY),
+                    or(c.maxPerDay(), WebChatAudioSettings.DEFAULT_MAX_PER_DAY),
+                    c.monthlyBudgetEur() == null ? WebChatAudioSettings.DEFAULT_MONTHLY_BUDGET_EUR : c.monthlyBudgetEur(),
+                    WebChatAudioSettings.DEFAULT_ALERT_PERCENT,
+                    c.languages() == null || c.languages().isEmpty() ? WebChatAudioSettings.DEFAULT_LANGUAGES : c.languages(),
+                    chat.maxMessageChars());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("assistant.web-chats." + id + ".audio no vale: " + e.getMessage());
+        }
+    }
+
     @Bean
     WebChatRouting webChatRouting(AssistantProperties properties) {
         String defaultChat = properties.defaultWebChat();
@@ -177,6 +229,13 @@ public class WebChatConfiguration {
                 if (defaultChat != null) {
                     allow(registry, "/web/chat", defaultChat.allowedOrigins());
                 }
+                // El micrófono, solo en los chats que lo llevan encendido y con las mismas webs que su chat.
+                Map<String, AssistantProperties.WebChatConfig> audio = audioEnabled(properties);
+                audio.forEach((id, chat) -> allow(registry, "/web/chat-audio/" + id, chat.allowedOrigins()));
+                AssistantProperties.WebChatConfig defaultAudio = audio.get(properties.defaultWebChat());
+                if (defaultAudio != null) {
+                    allow(registry, "/web/chat-audio", defaultAudio.allowedOrigins());
+                }
             }
         };
     }
@@ -188,6 +247,17 @@ public class WebChatConfiguration {
                 .allowedHeaders("Content-Type")
                 .allowCredentials(false)
                 .maxAge(3600);
+    }
+
+    /** Los chats encendidos que además llevan el micrófono encendido. */
+    private static Map<String, AssistantProperties.WebChatConfig> audioEnabled(AssistantProperties properties) {
+        Map<String, AssistantProperties.WebChatConfig> audio = new TreeMap<>();
+        enabled(properties).forEach((id, chat) -> {
+            if (chat.audio() != null && chat.audio().enabled()) {
+                audio.put(id, chat);
+            }
+        });
+        return audio;
     }
 
     /** Los encendidos, por id y en orden: el de los avisos y los logs no depende del orden de los ficheros. */

@@ -56,7 +56,7 @@ class EventSchemasTest {
                 "circuito.v1.schema.json",
                 "cita.v1.schema.json", "cita.v2.schema.json", "cita.v3.schema.json", "cuota.v1.schema.json", "cuota.v2.schema.json", "ia_intento.v1.schema.json", "medio_fallido.v1.schema.json",
                 "mensaje_recibido.v1.schema.json",
-                "panel.v1.schema.json", "pausa_negocio.v1.schema.json", "recordatorio.v1.schema.json", "transcripcion.v1.schema.json",
+                "panel.v1.schema.json", "pausa_negocio.v1.schema.json", "recordatorio.v1.schema.json", "transcripcion.v1.schema.json", "transcripcion.v2.schema.json",
                 "webhook.v1.schema.json",
                 "whatsapp_cuenta.v1.schema.json", "whatsapp_envio.v1.schema.json",
                 "whatsapp_envio.v2.schema.json", "whatsapp_envio.v3.schema.json", "whatsapp_envio.v4.schema.json",

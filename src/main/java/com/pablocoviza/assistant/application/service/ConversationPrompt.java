@@ -37,7 +37,48 @@ public final class ConversationPrompt {
             - Acaba en el dato, sin frase de cierre: ni ofrecer más ayuda ni preguntar qué más necesita.
             - Si el cliente saluda, devuélvele el saludo en una palabra o dos al principio y sigue con lo suyo; si no saluda, no saludes tú ni te presentes otra vez.""";
 
+    /**
+     * La norma de idioma para el cliente que escribe en inglés (ReplyLanguage), detrás de las fijas y solo en sus
+     * mensajes: lo que recibe la IA con un mensaje en castellano no cambia ni en una letra, y las normas de arriba,
+     * que están medidas, tampoco. Las fichas dicen «Contestas en español» y viven en un secreto: por eso el idioma
+     * va aquí y no en cada ficha. Sin medir con Haiku 5.5 ni con Gemini (12/12/2026: en el Mac no hay credenciales
+     * de Vertex); se mira en producción.
+     */
+    static final String ENGLISH = """
+
+            - Este cliente escribe en inglés: contéstale en inglés, aunque arriba ponga que contestas en español. Los precios, las horas, las direcciones, los enlaces y los nombres propios van tal cual están arriba; lo demás, dilo en inglés. Si arriba no se habla de lo que pregunta, tu respuesta entera sigue siendo [NO_SE]. La palabra para hablar con una persona, que arriba es PERSONA, en inglés es PERSON.""";
+
+    /** Lo que se añade a la norma de idioma en un negocio con agenda: la cita solo se entiende en castellano. */
+    static final String ENGLISH_BOOKING = """
+             Las citas de este chat solo se entienden escritas en español: si quiere pedir, cambiar o cancelar una cita, díselo y dile que, si lo prefiere, escriba PERSON para que le atienda una persona. Nunca digas que una cita está reservada, cambiada o cancelada.""";
+
+    /**
+     * La norma de idioma para la nota de voz de un cliente que ya escribía en valenciano. Chirp 3 da por castellano,
+     * y escribe en castellano, parte de los audios en valenciano (docs/voz/02-adr-transcripcion.md): sin esta norma la
+     * IA le contestaba en castellano (visto por Pablo en producción el 12/12/2026). Solo viaja con esas notas. Sin
+     * medir, como la del inglés.
+     */
+    static final String VALENCIAN_NOTE = """
+
+            - Este cliente escribe en valenciano y este mensaje es una nota de voz suya transcrita, que puede haber salido en castellano: contéstale en valenciano, aunque arriba ponga que contestas en español. Los precios, las horas, las direcciones, los enlaces y los nombres propios van tal cual están arriba. Si arriba no se habla de lo que pregunta, tu respuesta entera sigue siendo [NO_SE].""";
+
     private ConversationPrompt() {
+    }
+
+    /**
+     * Lo mismo, con la norma de idioma detrás si al cliente se le contesta en inglés o, tras una nota de voz, en
+     * valenciano. agenda: el negocio reserva citas por este chat.
+     */
+    public static String instructions(String businessInstructions, List<LearnedAnswer> learned, ReplyLanguage language,
+            boolean agenda) {
+        String instructions = instructions(businessInstructions, learned);
+        if (language == ReplyLanguage.VA) {
+            return instructions + VALENCIAN_NOTE;
+        }
+        if (language != ReplyLanguage.EN) {
+            return instructions;
+        }
+        return instructions + ENGLISH + (agenda ? ENGLISH_BOOKING : "");
     }
 
     /** La ficha del negocio con las normas fijas detrás. */

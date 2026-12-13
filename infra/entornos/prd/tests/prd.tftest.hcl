@@ -31,6 +31,11 @@ run "wa_entrada_es_publico_y_no_se_borra" {
   }
 
   assert {
+    condition     = module.servicio.chat_web_audio == true
+    error_message = "El micrófono del chat de la web de Pablo va encendido en prd."
+  }
+
+  assert {
     condition     = module.servicio.claude_vertex == true
     error_message = "Claude en Vertex va encendido en prd, como primer eslabón, desde que Google concedió su cuota (22/11/2026)."
   }

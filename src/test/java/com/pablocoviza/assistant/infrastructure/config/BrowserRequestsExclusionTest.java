@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.pablocoviza.assistant.driving.panel.PanelController;
 import com.pablocoviza.assistant.driving.signup.SignupController;
+import com.pablocoviza.assistant.driving.web.WebChatAudioController;
 import com.pablocoviza.assistant.driving.web.WebChatController;
 import java.io.IOException;
 import java.lang.reflect.Method;
@@ -41,10 +42,12 @@ class BrowserRequestsExclusionTest {
 
         assertThat(patterns).isNotEmpty();
         List<String> routes = new ArrayList<>(routes());
+        routes.addAll(routes(WebChatAudioController.class));
         routes.addAll(routes(SignupController.class));
         routes.addAll(routes(PanelController.class));
         routes.add("/actuator/health/readiness");
-        assertThat(routes).contains("/web/chat", "/web/chat/peluqueria-lola", "/alta", "/alta/comprobar", "/alta/canje",
+        assertThat(routes).contains("/web/chat", "/web/chat/peluqueria-lola", "/web/chat-audio",
+                "/web/chat-audio/peluqueria-lola", "/alta", "/alta/comprobar", "/alta/canje",
                 "/panel", "/panel/enlace", "/panel/sesion", "/panel/api/citas", "/panel/api/bloqueos/{id}");
         for (String route : routes) {
             assertThat(patterns).as(route + " debe contener alguno de los textos del filtro")

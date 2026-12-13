@@ -18,6 +18,7 @@ import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.QuotaCross
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.Reminder;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.SendReason;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.Signup;
+import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.VoiceChannel;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.VoiceTranscription;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.SignupResult;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.SignupStep;
@@ -324,7 +325,9 @@ public class JsonLineTelemetry implements AttentionTelemetry {
                 m.put("latencia_ms", e.latencyMs());
             }
             case VoiceTranscription e -> {
-                envelope(m, "transcripcion");
+                // El canal y los topes del chat de la web solo existen en el esquema v2; lo de WhatsApp sigue en v1.
+                boolean web = e.channel() == VoiceChannel.WEB;
+                envelope(m, "transcripcion", web ? 2 : 1);
                 m.put("negocio", business(e.business()));
                 m.put("ref_mensaje", e.messageRef());
                 m.put("resultado", e.result().wire());
@@ -340,6 +343,9 @@ public class JsonLineTelemetry implements AttentionTelemetry {
                 m.put("coste_usd_micros", e.costUsdMicros());
                 m.put("coste_sin_sumar", e.costNotAdded());
                 m.put("bytes", e.bytes());
+                if (web) {
+                    m.put("canal", e.channel().wire());
+                }
             }
             case MediaFailed e -> {
                 envelope(m, "medio_fallido");

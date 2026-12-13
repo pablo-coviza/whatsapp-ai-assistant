@@ -57,6 +57,44 @@ class ConversationPromptTest {
         assertThat(ConversationPrompt.learnedSection(List.of())).isEmpty();
     }
 
+    /** La norma de idioma solo va con el cliente que escribe en inglés: en castellano no cambia ni una letra. */
+    @Test
+    void laNormaDeIdiomaSoloVaConUnClienteQueEscribeEnIngles() {
+        String ficha = "Eres el asistente de Estudio Nora. Contestas en español.";
+        String spanish = ConversationPrompt.instructions(ficha, List.of());
+
+        assertThat(ConversationPrompt.instructions(ficha, List.of(), ReplyLanguage.ES, true)).isEqualTo(spanish);
+        assertThat(ConversationPrompt.instructions(ficha, List.of(), null, true)).isEqualTo(spanish);
+
+        String english = ConversationPrompt.instructions(ficha, List.of(), ReplyLanguage.EN, false);
+        assertThat(english).startsWith(spanish).endsWith("en inglés es PERSON.");
+        assertThat(english.substring(spanish.length()))
+                .contains("contéstale en inglés, aunque arriba ponga que contestas en español")
+                .contains("[NO_SE]")
+                .doesNotContain("citas");
+
+        String withAgenda = ConversationPrompt.instructions(ficha, List.of(), ReplyLanguage.EN, true);
+        assertThat(withAgenda).startsWith(english)
+                .contains("Las citas de este chat solo se entienden escritas en español")
+                .endsWith("Nunca digas que una cita está reservada, cambiada o cancelada.");
+    }
+
+    /** La nota de voz de quien escribía en valenciano lleva su norma, y nada de la del inglés. */
+    @Test
+    void laNotaDeQuienEscribiaEnValencianoLlevaSuNorma() {
+        String ficha = "Eres el asistente de Estudio Nora. Contestas en español.";
+        String spanish = ConversationPrompt.instructions(ficha, List.of());
+
+        String valencian = ConversationPrompt.instructions(ficha, List.of(), ReplyLanguage.VA, true);
+
+        assertThat(valencian).startsWith(spanish);
+        assertThat(valencian.substring(spanish.length()))
+                .contains("contéstale en valenciano, aunque arriba ponga que contestas en español")
+                .contains("[NO_SE]")
+                .doesNotContain("inglés")
+                .doesNotContain("PERSON.");
+    }
+
     @Test
     void sinMemoriaSoloVaElMensaje() {
         assertThat(ConversationPrompt.whatsApp(List.of(), "  ¿Cuánto cuesta?  ", SETTINGS)).isEqualTo("¿Cuánto cuesta?");

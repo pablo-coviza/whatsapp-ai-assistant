@@ -49,7 +49,9 @@ class VoiceConfigTest {
         assertThat(env.getProperty("assistant.voice.enabled")).isEqualTo("false");
         assertThat(env.getProperty("assistant.voice.transcription.base-url")).isEqualTo("https://eu-speech.googleapis.com");
         assertThat(env.getProperty("assistant.voice.transcription.languages[0]")).isEqualTo("es-ES");
-        assertThat(env.getProperty("assistant.voice.transcription.languages[1]")).isEqualTo("ca-ES");
+        assertThat(env.getProperty("assistant.voice.transcription.languages[1]")).as("la pareja principal: castellano e inglés (Pablo, 12/12/2026)").isEqualTo("en-US");
+        assertThat(env.getProperty("assistant.voice.transcription.languages[2]"))
+                .as("con tres idiomas no se transcribió ninguna nota en producción (12/12/2026)").isNull();
         assertThat(env.getProperty("assistant.voice.download.hosts[0]")).isEqualTo("lookaside.fbsbx.com");
         assertThat(env.getProperty("assistant.voice.download.max-bytes")).isEqualTo("1048576");
     }

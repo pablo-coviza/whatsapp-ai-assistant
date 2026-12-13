@@ -292,7 +292,26 @@ public record AssistantProperties(
             @Min(1) Integer maxMessagesPerDay,
             @Min(1) Integer maxMessagesPerConversationPerDay,
             @DecimalMin("0.01") BigDecimal monthlyBudgetEur,
-            boolean stripOpeningExclamation) {
+            boolean stripOpeningExclamation,
+            @Valid WebChatAudioConfig audio) {
+    }
+
+    /**
+     * El micrófono de un chat de la web (WebChatAudioSettings, docs/chat-web-api.md, «Audio»). enabled: apagado si no
+     * se dice. maxSeconds: lo más que dura un audio. maxBytes: lo más que pesa. Los topes de audios por conversación,
+     * por IP y del chat entero, todos por día. monthlyBudgetEur: lo que el chat puede gastar en transcripción al mes.
+     * languages: los idiomas que se esperan, por orden. Lo que falte, lo decidido por Pablo el 12/12/2026: 30 s, 5, 10
+     * y 100 audios, 1 € y es-ES con en-US.
+     */
+    public record WebChatAudioConfig(
+            boolean enabled,
+            @Min(1) @Max(58) Integer maxSeconds,
+            @Min(1) Integer maxBytes,
+            @Min(1) Integer maxPerConversationPerDay,
+            @Min(1) Integer maxPerIpPerDay,
+            @Min(1) Integer maxPerDay,
+            @DecimalMin("0.01") BigDecimal monthlyBudgetEur,
+            List<String> languages) {
     }
 
     /**

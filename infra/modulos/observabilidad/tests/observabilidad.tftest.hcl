@@ -57,7 +57,7 @@ run "cada_evento_se_guarda_una_vez" {
   # comprueba lo mismo con las rutas del código.
   assert {
     condition = alltrue([
-      for ruta in ["/web/chat", "/web/chat/pablo-coviza", "/web/chat/peluqueria-lola", "/actuator/health/readiness", "/alta", "/alta/comprobar", "/alta/canje", "/panel", "/panel/enlace", "/panel/sesion", "/panel/api/citas"] :
+      for ruta in ["/web/chat", "/web/chat/pablo-coviza", "/web/chat/peluqueria-lola", "/web/chat-audio", "/web/chat-audio/pablo-coviza", "/actuator/health/readiness", "/alta", "/alta/comprobar", "/alta/canje", "/panel", "/panel/enlace", "/panel/sesion", "/panel/api/citas"] :
       anytrue([
         for texto in regexall("httpRequest\\.requestUrl:\"([^\"]+)\"", google_logging_project_sink.default.exclusions[1].filter) :
         strcontains(ruta, texto[0])

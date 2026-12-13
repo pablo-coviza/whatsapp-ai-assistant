@@ -14,7 +14,7 @@ application ──▶ logger "asistente.eventos" ──▶ log sink ──▶ bu
 ## Events
 
 `JsonLineTelemetry` writes one line per fact. The schemas in `src/main/resources/eventos` are the source
-of truth: 18 event types, 41 versioned files.
+of truth: 18 event types, 42 versioned files.
 
 | Event | What it records |
 | --- | --- |

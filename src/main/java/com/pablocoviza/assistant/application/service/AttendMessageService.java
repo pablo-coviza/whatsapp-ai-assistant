@@ -14,6 +14,7 @@ import com.pablocoviza.assistant.application.port.out.WhatsAppSendException;
 import com.pablocoviza.assistant.application.port.out.WhatsAppSender;
 import com.pablocoviza.assistant.application.service.booking.BookingService;
 import com.pablocoviza.assistant.application.settings.ConversationSettings;
+import com.pablocoviza.assistant.application.settings.EnglishTexts;
 import com.pablocoviza.assistant.application.settings.QuotaLimits;
 import com.pablocoviza.assistant.application.settings.ReplySettings;
 import com.pablocoviza.assistant.application.settings.VoiceSettings;
@@ -86,6 +87,8 @@ import org.slf4j.LoggerFactory;
  * diferencias: al abrir la demo se avisa a Pablo, y donde un negocio de verdad pasaría el mensaje al negocio y se
  * callaría (PERSONA, una queja, un tema de salud, la IA que no lo sabe) la demo lo cuenta y sigue contestando. Su
  * presupuesto es el de una demo, y el número de la demo entero tiene su tope del mes (QuotaPolicy).
+ * Al cliente que escribe en inglés se le contesta en inglés (ReplyLanguage, 12/12/2026): los textos fijos salen de
+ * EnglishTexts y la IA recibe la norma de idioma detrás de las fijas. La cita sigue entendiéndose solo en castellano.
  * Nunca registra el texto de los mensajes en los logs.
  */
 public class AttendMessageService implements AttendMessageUseCase {
@@ -103,6 +106,12 @@ public class AttendMessageService implements AttendMessageUseCase {
     static final Duration REASK_WINDOW = Duration.ofMinutes(10);
     /** Una nota mandada en los 30 s siguientes a la repregunta es otro trozo de la misma ráfaga, no una segunda vez. */
     static final Duration REASK_GRACE = Duration.ofSeconds(30);
+    /** Los textos fijos para el cliente que escribe en inglés. */
+    private static final EnglishTexts ENGLISH = EnglishTexts.DEFAULT;
+    /** Los de la voz, con la misma forma que los castellanos. */
+    private static final VoiceSettings.Texts VOICE_ENGLISH = new VoiceSettings.Texts(ENGLISH.mediaFailed(),
+            ENGLISH.audioFailed(), ENGLISH.audioTooLong(), ENGLISH.audioTooLongDemo(), ENGLISH.audioUnclear(),
+            ENGLISH.audioCap(), ENGLISH.audioUnavailable(), ENGLISH.audioUnsubscribe());
 
     private final ProcessedMessageRepository processedMessages;
     private final Pseudonymizer pseudonymizer;
@@ -467,7 +476,9 @@ public class AttendMessageService implements AttendMessageUseCase {
             if (decision == QuotaDecision.CANNED_DEMOS_TOTAL) {
                 return demosBudgetCut(base, business, message, trace, month);
             }
-            VoiceNoteService.Outcome listened = voiceNotes.listen(business, trace.contact, message, trace.ref, route.demo());
+            trace.valencianNote = wroteValencian(business, trace);
+            VoiceNoteService.Outcome listened = voiceNotes.listen(business, trace.contact, message, trace.ref, route.demo(),
+                    trace.valencianNote);
             // Lo que ha costado escucharla ya está sumado al mes, se conteste lo que se conteste.
             trace.voiceCostUsdMicros = listened.voiceCostUsdMicros();
             if (listened instanceof VoiceNoteService.Outcome.Rejected rejected) {
@@ -502,7 +513,7 @@ public class AttendMessageService implements AttendMessageUseCase {
         }
         if (booked.isPresent() && booked.get().optOutByVoice()) {
             // «Baja» dicha en un audio: una transcripción no retira un permiso. Se le dice cómo hacerlo por escrito.
-            send(business, message, trace, voice.texts().audioUnsubscribe(), month, BigDecimal.ZERO,
+            send(business, message, trace, voiceTexts(business, trace, message).audioUnsubscribe(), month, BigDecimal.ZERO,
                     SendReason.FIJA_AUDIO_BAJA);
             return trace.end(Outcome.FIJA, Reason.AUDIO_BAJA, new AttentionResult.CannedReplied("baja dicha en un audio"));
         }
@@ -522,11 +533,12 @@ public class AttendMessageService implements AttendMessageUseCase {
             // Meta no pudo descargar lo que mandó el cliente (131052) y no es un audio: con la voz encendida se le
             // dice, en vez de «solo sé leer mensajes escritos» (docs/voz/03-diseno.md, 3.3).
             if (voiceOn && message.mediaFailed() && message.type() != MessageType.AUDIO) {
-                send(business, message, trace, voice.texts().mediaFailed(), month, BigDecimal.ZERO,
+                send(business, message, trace, voiceTexts(business, trace, message).mediaFailed(), month, BigDecimal.ZERO,
                         SendReason.FIJA_MEDIO_FALLIDO);
                 return trace.end(Outcome.FIJA, Reason.MEDIO_FALLIDO, new AttentionResult.CannedReplied("medio fallido"));
             }
-            send(business, message, trace, replySettings.unsupportedTypeReply(), month, BigDecimal.ZERO,
+            send(business, message, trace, english(business, trace, message) ? ENGLISH.unsupportedType()
+                    : replySettings.unsupportedTypeReply(), month, BigDecimal.ZERO,
                     SendReason.FIJA_TIPO_NO_SOPORTADO);
             return trace.end(Outcome.FIJA, Reason.TIPO_NO_SOPORTADO,
                     new AttentionResult.CannedReplied("tipo no soportado: " + message.type()));
@@ -536,7 +548,13 @@ public class AttendMessageService implements AttendMessageUseCase {
                 ? replySettings.shortMaxOutputTokens()
                 : replySettings.maxOutputTokens();
         List<LearnedAnswer> learned = learned(business);
-        String instructions = ConversationPrompt.instructions(business.instructions(), learned);
+        ReplyLanguage language = language(business, trace, message);
+        // La nota de quien venía escribiendo en valenciano: en valenciano, salga como salga la transcripción.
+        if (trace.valencianNote && message.fromAudio() && language != ReplyLanguage.EN) {
+            language = ReplyLanguage.VA;
+        }
+        String instructions = ConversationPrompt.instructions(business.instructions(), learned, language,
+                business.agendaSettings().isPresent());
         String prompt = ConversationPrompt.whatsApp(history(business, trace), message.text(), conversation,
                 message.fromAudio());
         ChainOutcome outcome = chain.generate(new AiRequest(instructions, prompt, maxTokens), AI_DEADLINE);
@@ -550,7 +568,7 @@ public class AttendMessageService implements AttendMessageUseCase {
         }
 
         if (outcome.response().isEmpty()) {
-            send(business, message, trace, business.fallbackReply(), month, BigDecimal.ZERO, SendReason.FIJA_IA_CAIDA);
+            send(business, message, trace, fallback(business, trace, message), month, BigDecimal.ZERO, SendReason.FIJA_IA_CAIDA);
             // La respuesta de espera promete que le escriben: queda en el panel, para que un negocio sin app pueda
             // (21/11/2026). Una demo por contacto no tiene panel.
             boolean inPanel = !trace.hideContact && controls != null && PanelQuestions.registerIfPanel(
@@ -610,7 +628,7 @@ public class AttendMessageService implements AttendMessageUseCase {
 
     /** El tope duro del presupuesto del negocio: su respuesta fija, sin IA ni transcripción, y los avisos del corte. */
     private AttentionResult budgetCut(Business business, IncomingMessage message, Trace trace, YearMonth month) {
-        send(business, message, trace, business.fallbackReply(), month, BigDecimal.ZERO, SendReason.FIJA_PRESUPUESTO);
+        send(business, message, trace, fallback(business, trace, message), month, BigDecimal.ZERO, SendReason.FIJA_PRESUPUESTO);
         budgetNotices.cut(business, quotaPolicy.limitsFor(business), trace.contact, month, true,
                 () -> quotaPolicy.monthCost(business, month));
         return trace.end(Outcome.FIJA, Reason.PRESUPUESTO_AGOTADO, new AttentionResult.CannedReplied("tope de presupuesto"));
@@ -619,7 +637,7 @@ public class AttendMessageService implements AttendMessageUseCase {
     /** El tope de las demos juntas en el número de la demo: como el tope duro, con el aviso a Pablo del número. */
     private AttentionResult demosBudgetCut(Business base, Business business, IncomingMessage message, Trace trace,
             YearMonth month) {
-        send(business, message, trace, business.fallbackReply(), month, BigDecimal.ZERO, SendReason.FIJA_PRESUPUESTO);
+        send(business, message, trace, fallback(business, trace, message), month, BigDecimal.ZERO, SendReason.FIJA_PRESUPUESTO);
         budgetNotices.demosCut(base, month, quotaPolicy.demosTotalBudget(),
                 () -> quotaPolicy.demosTotalCost(business, month));
         return trace.end(Outcome.FIJA, Reason.PRESUPUESTO_AGOTADO,
@@ -632,7 +650,7 @@ public class AttendMessageService implements AttendMessageUseCase {
      */
     private AttentionResult rejectVoiceNote(Business business, IncomingMessage message, Trace trace, LocalDate today,
             YearMonth month, VoiceNoteService.Rejection rejection, boolean demo) {
-        VoiceSettings.Texts texts = voice.texts();
+        VoiceSettings.Texts texts = voiceTexts(business, trace, message);
         return switch (rejection) {
             case NO_ADMITIDO -> {
                 send(business, message, trace, texts.audioUnavailable(), month, BigDecimal.ZERO, SendReason.FIJA_AUDIO_NO_ADMITIDO);
@@ -742,7 +760,8 @@ public class AttendMessageService implements AttendMessageUseCase {
                     + " con su enlace. Si el enlace solo lo tiene el negocio, la está probando ahora: buen momento para"
                     + " escribirle. Un aviso por contacto y día."));
         }
-        send(business, message, trace, aiNotice(business, trace) + demos.greeting(business), month, BigDecimal.ZERO,
+        String greeting = english(business, trace, message) ? ENGLISH.demoGreeting() : demos.greeting(business);
+        send(business, message, trace, aiNotice(business, message, trace) + greeting, month, BigDecimal.ZERO,
                 SendReason.FIJA_DEMO);
         return trace.end(Outcome.FIJA, Reason.DEMO_SALUDO, new AttentionResult.CannedReplied("saludo de la demo"));
     }
@@ -861,7 +880,10 @@ public class AttendMessageService implements AttendMessageUseCase {
             }
             registerQuestion(business, message, trace);
         }
-        String template = demo || showcase ? demos.unknownReply() : replySettings.unknownReply();
+        boolean english = english(business, trace, message);
+        String template = demo || showcase
+                ? (english ? ENGLISH.demoUnknown() : demos.unknownReply())
+                : (english ? ENGLISH.unknown() : replySettings.unknownReply());
         String reply = template.replace("{negocio}", business.name());
         send(business, message, trace, withPreamble(business, message, trace, reply), month, aiCost, sendReason);
         remember(business, trace, message, reply);
@@ -896,10 +918,10 @@ public class AttendMessageService implements AttendMessageUseCase {
             asked = Optional.empty();
         }
         if (asked.isEmpty()) {
-            String question = voice.texts().audioUnclear();
+            String question = voiceTexts(business, trace, message).audioUnclear();
             try {
                 // Con el aviso de IA si es lo primero que recibe ese contacto, como cualquier primera respuesta (I14).
-                send(business, message, trace, aiNotice(business, trace) + question, month, aiCost,
+                send(business, message, trace, aiNotice(business, message, trace) + question, month, aiCost,
                         empty ? SendReason.FIJA_AUDIO_VACIO : SendReason.FIJA_AUDIO_NO_SABE);
             } catch (RuntimeException e) {
                 // También si el almacén falló al apuntarla: pudo llegar a escribirla.
@@ -946,6 +968,13 @@ public class AttendMessageService implements AttendMessageUseCase {
 
     /** Los turnos de las últimas 24 h con ese contacto. Si la memoria falla, se contesta sin ella. */
     private List<ConversationTurn> history(Business business, Trace trace) {
+        if (trace.turns == null) {
+            trace.turns = readHistory(business, trace);
+        }
+        return trace.turns;
+    }
+
+    private List<ConversationTurn> readHistory(Business business, Trace trace) {
         if (!conversation.enabled()) {
             return List.of();
         }
@@ -955,6 +984,77 @@ public class AttendMessageService implements AttendMessageUseCase {
             log.warn("No se pudo leer la memoria del contacto: {}", SafeErrors.describe(e));
             return List.of();
         }
+    }
+
+    /**
+     * El idioma en que se le contesta a ese cliente: el del mensaje, si sus palabras lo dicen (ReplyLanguage); si no
+     * («ok», una foto, un audio que no se pudo escuchar), el de lo último que escribió en las 24 h de memoria; y si
+     * tampoco, español. La memoria se lee una vez por mensaje, y solo cuando hace falta: con un mensaje en castellano
+     * no se toca.
+     */
+    private ReplyLanguage language(Business business, Trace trace, IncomingMessage message) {
+        Optional<ReplyLanguage> said = ReplyLanguage.detect(message.text());
+        if (said.isPresent()) {
+            return said.get();
+        }
+        if (trace.spokenBefore == null) {
+            trace.spokenBefore = spokenBefore(business, trace);
+        }
+        return trace.spokenBefore;
+    }
+
+    private ReplyLanguage spokenBefore(Business business, Trace trace) {
+        List<ConversationTurn> turns = history(business, trace);
+        for (int i = turns.size() - 1; i >= 0; i--) {
+            ConversationTurn turn = turns.get(i);
+            if (turn.speaker() == ConversationTurn.Speaker.CLIENTE) {
+                Optional<ReplyLanguage> said = ReplyLanguage.detect(turn.text());
+                if (said.isPresent()) {
+                    return said.get();
+                }
+            }
+        }
+        return ReplyLanguage.ES;
+    }
+
+    /**
+     * Si lo último que escribió o dijo el contacto en las 24 h de memoria estaba en valenciano: decide con qué pareja
+     * de idiomas se escucha su nota de voz. Sin nada antes, o si lo último fue castellano o inglés, no.
+     */
+    private boolean wroteValencian(Business business, Trace trace) {
+        List<ConversationTurn> turns = history(business, trace);
+        for (int i = turns.size() - 1; i >= 0; i--) {
+            ConversationTurn turn = turns.get(i);
+            if (turn.speaker() != ConversationTurn.Speaker.CLIENTE) {
+                continue;
+            }
+            if (ReplyLanguage.valencian(turn.text())) {
+                return true;
+            }
+            if (ReplyLanguage.detect(turn.text()).isPresent()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private boolean english(Business business, Trace trace, IncomingMessage message) {
+        return language(business, trace, message) == ReplyLanguage.EN;
+    }
+
+    /** Los textos fijos de la voz en el idioma del cliente. */
+    private VoiceSettings.Texts voiceTexts(Business business, Trace trace, IncomingMessage message) {
+        return english(business, trace, message) ? VOICE_ENGLISH : voice.texts();
+    }
+
+    /**
+     * La respuesta fija cuando la IA no contesta o el presupuesto está cortado: la de la ficha del negocio; en inglés,
+     * la de EnglishTexts, que es una para todos porque las fichas no la traen.
+     */
+    private String fallback(Business business, Trace trace, IncomingMessage message) {
+        return english(business, trace, message)
+                ? ENGLISH.fallback().replace("{negocio}", business.name())
+                : business.fallbackReply();
     }
 
     /**
@@ -990,7 +1090,8 @@ public class AttendMessageService implements AttendMessageUseCase {
             operatorNotifier.notify(OperatorNotice.agendaDown(business,
                     "La agenda de " + business.name() + " no responde: " + SafeErrors.describe(e)));
         }
-        String reply = replySettings.agendaDownReply().replace("{negocio}", business.name());
+        String reply = (english(business, trace, message) ? ENGLISH.agendaDown() : replySettings.agendaDownReply())
+                .replace("{negocio}", business.name());
         send(business, message, trace, withPreamble(business, message, trace, reply), month, aiCost,
                 SendReason.FIJA_AGENDA_CAIDA);
         return trace.end(Outcome.FIJA, Reason.AGENDA_CAIDA, new AttentionResult.CannedReplied("la agenda no responde"));
@@ -1045,7 +1146,7 @@ public class AttendMessageService implements AttendMessageUseCase {
             }
             return trace.end(Outcome.IGNORADO, Reason.CITA, new AttentionResult.Ignored("pulsación repetida"));
         }
-        send(business, message, trace, reply.message().withPrefix(aiNotice(business, trace) + greetingFor(message)), month,
+        send(business, message, trace, reply.message().withPrefix(aiNotice(business, message, trace) + greetingFor(message)), month,
                 aiCost, SendReason.CITA);
         return trace.end(Outcome.RESPONDIDO, Reason.CITA, new AttentionResult.BookingReplied());
     }
@@ -1074,10 +1175,13 @@ public class AttendMessageService implements AttendMessageUseCase {
     private AttentionResult handOff(Business business, IncomingMessage message, Trace trace, LocalDate today,
             YearMonth month, HandoffReason why, boolean demo) {
         String reply;
+        boolean english = english(business, trace, message);
         boolean showcase = !demo && publicDemo(business);
         boolean healthNoApp = !demo && !showcase && why == HandoffReason.SALUD && !business.whatsappApp();
+        String demoReply = (english ? ENGLISH.demoHandoff(why) : demo || showcase ? demos.handoffReply(why) : "")
+                .replace("{negocio}", business.name());
         if (demo) {
-            reply = aiNotice(business, trace) + demos.handoffReply(why).replace("{negocio}", business.name());
+            reply = aiNotice(business, message, trace) + demoReply;
         } else {
             if (!showcase && !healthNoApp) {
                 pauses.extendPause(business.id(), trace.contact, clock.instant().plus(silence(business)));
@@ -1092,11 +1196,16 @@ public class AttendMessageService implements AttendMessageUseCase {
                 registerQuestion(business, message, trace);
             }
             if (showcase) {
-                reply = aiNotice(business, trace) + demos.handoffReply(why).replace("{negocio}", business.name());
+                reply = aiNotice(business, message, trace) + demoReply;
             } else if (healthNoApp) {
-                reply = aiNotice(business, trace) + replySettings.handoffReplyHealthNoApp().replace("{negocio}", business.name());
+                reply = aiNotice(business, message, trace)
+                        + (english ? ENGLISH.handoffHealthNoApp() : replySettings.handoffReplyHealthNoApp())
+                                .replace("{negocio}", business.name());
             } else {
-                reply = aiNotice(business, trace) + HandoffReplies.reply(replySettings, business, why, ZonedDateTime.now(clock));
+                ZonedDateTime now = ZonedDateTime.now(clock);
+                reply = aiNotice(business, message, trace) + (english
+                        ? HandoffReplies.replyEn(ENGLISH, business, why, now)
+                        : HandoffReplies.reply(replySettings, business, why, now));
             }
         }
         send(business, message, trace, reply, month, BigDecimal.ZERO,
@@ -1158,10 +1267,11 @@ public class AttendMessageService implements AttendMessageUseCase {
      * y la disculpa si el mensaje lleva esperando.
      */
     private String withPreamble(Business business, IncomingMessage message, Trace trace, String reply) {
-        StringBuilder text = new StringBuilder(aiNotice(business, trace));
+        StringBuilder text = new StringBuilder(aiNotice(business, message, trace));
         if (replySettings.delayApology() != null && message.sentAt() != null
                 && Duration.between(message.sentAt(), clock.instant()).compareTo(replySettings.delayApologyAfter()) >= 0) {
-            text.append(replySettings.delayApology()).append("\n\n");
+            text.append(english(business, trace, message) ? ENGLISH.delayApology() : replySettings.delayApology())
+                    .append("\n\n");
         }
         return text.append(reply).toString();
     }
@@ -1172,11 +1282,12 @@ public class AttendMessageService implements AttendMessageUseCase {
      * en staging el 23/10/2026 con un token anulado). Dos respuestas a la vez podrían llevarlo las dos: se
      * prefiere a que falte.
      */
-    private String aiNotice(Business business, Trace trace) {
+    private String aiNotice(Business business, IncomingMessage message, Trace trace) {
         String key = "ai-notice:%s:%s".formatted(business.id().value(), trace.contact.value());
         if (replySettings.aiNotice() != null && !usage.isMarked(key)) {
             trace.aiNoticeKey = key;
-            return replySettings.aiNotice().replace("{negocio}", business.name()) + "\n\n";
+            String notice = english(business, trace, message) ? ENGLISH.aiNotice() : replySettings.aiNotice();
+            return notice.replace("{negocio}", business.name()) + "\n\n";
         }
         return "";
     }
@@ -1362,7 +1473,13 @@ public class AttendMessageService implements AttendMessageUseCase {
         private boolean questionRegistered;
         /** AUDIO desde que el mensaje entra en la etapa de voz, se transcriba o no. */
         private Origin origin = Origin.TEXTO;
+        /** La nota de voz se ha escuchado con castellano y valenciano: el contacto venía escribiendo en valenciano. */
+        private boolean valencianNote;
         private BigDecimal voiceCostUsdMicros = BigDecimal.ZERO;
+        /** Los turnos de la memoria del contacto, leídos una vez por mensaje. */
+        private List<ConversationTurn> turns;
+        /** El idioma de lo último que escribió el contacto, para un mensaje que no lo dice. */
+        private ReplyLanguage spokenBefore;
 
         private Trace(String ref, Instant arrivedAt) {
             this.ref = ref;

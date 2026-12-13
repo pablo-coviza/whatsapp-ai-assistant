@@ -70,6 +70,7 @@ run "servicio_publico_y_siempre_con_cpu" {
       ASSISTANT_ENV                            = "stg"
       WHATSAPP_API_BASE_URL                    = "https://graph.facebook.com/v26.0"
       WEB_CHAT_ENABLED                         = "false"
+      WEB_CHAT_AUDIO_ENABLED                   = "false"
       CLAUDE_VERTEX_ENABLED                    = "true"
       GEMINI_VERTEX_ENABLED                    = "true"
       CLAUDE_BEDROCK_ENABLED                   = "false"

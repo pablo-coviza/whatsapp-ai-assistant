@@ -40,6 +40,7 @@ import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.Signup;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.SignupResult;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.SignupStep;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.TranscriptionResult;
+import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.VoiceChannel;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.VoiceTranscription;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.WebChat;
 import com.pablocoviza.assistant.application.telemetry.TelemetryEvent.WebChatOutcome;
@@ -244,6 +245,25 @@ class JsonLineTelemetryTest {
         assertThat(lines.getFirst()).as("sin notación científica").contains("\"duracion_s\":20,");
     }
 
+    /** El audio del chat de la web va en la versión 2, con el canal; el de WhatsApp sigue saliendo igual, en la 1. */
+    @Test
+    void laTranscripcionDeLaWebLlevaElCanalYLaDeWhatsAppNoCambia() {
+        telemetry.record(new VoiceTranscription(NORA, REF, TranscriptionResult.TOPE_IP, true, Duration.ofMillis(4_200),
+                null, null, null, null, BigDecimal.ZERO, false, 41_230, VoiceChannel.WEB));
+        telemetry.record(new VoiceTranscription(NORA, REF, TranscriptionResult.OK, true, Duration.ofMillis(4_200), 5,
+                "en-us", 420L, 1040L, new BigDecimal("1333.3333"), false, 41_230, VoiceChannel.WHATSAPP));
+
+        assertThat(lines.getFirst()).isEqualTo(
+                "{\"evento\":\"transcripcion\",\"schema_version\":2,\"ts\":\"2026-10-16T09:15:02.481Z\","
+                        + "\"app_version\":\"0.1.0-SNAPSHOT\",\"entorno\":\"prd\",\"negocio\":\"estudio-nora\","
+                        + "\"ref_mensaje\":\"v1:Hn3kQ8wZpL2xY7vB0cR5tA\",\"resultado\":\"tope_ip\",\"nota_de_voz\":true,"
+                        + "\"duracion_s\":4.2,\"segundos_facturados\":null,\"idioma\":null,\"ms_descarga\":null,"
+                        + "\"ms_transcripcion\":null,\"coste_usd_micros\":0,\"coste_sin_sumar\":false,\"bytes\":41230,"
+                        + "\"canal\":\"web\"}");
+        assertThat(lines.get(1)).contains("\"schema_version\":1,").doesNotContain("canal");
+        lines.forEach(line -> assertThat(EventSchemas.errors(line)).as(line).isEmpty());
+    }
+
     /** Un 131052 sin id o sin remitente: solo el negocio y el código, sin contacto ni referencia del mensaje. */
     @Test
     void elMedioFallidoSoloLlevaElNegocioYElCodigo() {
@@ -387,9 +407,16 @@ class JsonLineTelemetryTest {
         }
         events.add(new MediaFailed(NORA, 131052));
         for (TranscriptionResult r : TranscriptionResult.values()) {
-            events.add(new VoiceTranscription(NORA, REF, r, true, Duration.ofMillis(12_480), 13, "es-es", 420L, 1040L,
-                    new BigDecimal("3466.6667"), false, 41_230));
-            events.add(new VoiceTranscription(NORA, REF, r, false, null, null, null, null, null, BigDecimal.ZERO, true, null));
+            // Los topes por IP y del chat entero son solo del micrófono de la web: en WhatsApp no existen (v1).
+            boolean webOnly = r == TranscriptionResult.TOPE_IP || r == TranscriptionResult.TOPE_DIA;
+            if (!webOnly) {
+                events.add(new VoiceTranscription(NORA, REF, r, true, Duration.ofMillis(12_480), 13, "es-es", 420L, 1040L,
+                        new BigDecimal("3466.6667"), false, 41_230));
+                events.add(new VoiceTranscription(NORA, REF, r, false, null, null, null, null, null, BigDecimal.ZERO, true,
+                        null));
+            }
+            events.add(new VoiceTranscription(NORA, REF, r, true, Duration.ofMillis(4_200), 5, "en-us", null, 1040L,
+                    new BigDecimal("1333.3333"), false, 41_230, VoiceChannel.WEB));
         }
         events.add(new Attention(null, null, REF, Outcome.IGNORADO, Reason.ERROR, null, null, null, 0, null,
                 BigDecimal.ZERO, null, false, "org.springframework.web.client.HttpClientErrorException$BadRequest", 0,

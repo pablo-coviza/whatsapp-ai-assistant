@@ -25,6 +25,7 @@ locals {
     ASSISTANT_ENV                            = var.entorno
     WHATSAPP_API_BASE_URL                    = var.whatsapp_api_base_url
     WEB_CHAT_ENABLED                         = tostring(var.chat_web)
+    WEB_CHAT_AUDIO_ENABLED                   = tostring(var.chat_web_audio)
     CLAUDE_VERTEX_ENABLED                    = tostring(var.claude_vertex)
     GEMINI_VERTEX_ENABLED                    = tostring(var.gemini_vertex)
     CLAUDE_BEDROCK_ENABLED                   = tostring(var.claude_bedrock)

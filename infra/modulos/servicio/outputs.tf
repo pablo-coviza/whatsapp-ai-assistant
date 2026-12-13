@@ -23,6 +23,11 @@ output "chat_web" {
   value       = var.chat_web
 }
 
+output "chat_web_audio" {
+  description = "Si el chat de la web lleva encendido el micrófono."
+  value       = var.chat_web_audio
+}
+
 output "voz" {
   description = "Si el interruptor general de las notas de voz está encendido."
   value       = var.voz

@@ -17,7 +17,8 @@ import java.util.stream.Stream;
  * luego queja, luego insulto y por último pedir una persona. Pedir perdón por molestar («perdona la molestia») no es
  * salud si todo lo demás del mensaje es una consulta corriente. Las reglas de salud son frases concretas y no lo
  * cubren todo: antes de añadir una, se pone en la tabla de HandoffDetectorTest junto a las consultas corrientes que
- * se le parecen («¿duele la cera?», «alcohol en sangre»), que tienen que seguir llegando al asistente.
+ * se le parecen («¿duele la cera?», «alcohol en sangre»), que tienen que seguir llegando al asistente. Las mismas cuatro
+ * reglas en inglés están en HandoffRulesEn (12/12/2026) y se miran con todos los mensajes, detrás de las de aquí.
  */
 public final class HandoffDetector {
 
@@ -36,8 +37,11 @@ public final class HandoffDetector {
     private static final Pattern NOT_LETTERS_OR_DIGITS = Pattern.compile("[^a-z0-9]+");
     private static final Pattern DIGITS = Pattern.compile("[0-9]+");
 
-    /** La palabra que anuncia el aviso de IA («escribe PERSONA»), sola o con puntuación. */
-    private static final String PERSONA_WORD = "persona";
+    /**
+     * La palabra que anuncia el aviso de IA, sola o con puntuación: «escribe PERSONA» en castellano y «type PERSON» en
+     * inglés (EnglishTexts). Valen las dos, se escriba en el idioma que se escriba, y también «human».
+     */
+    private static final Set<String> PERSONA_WORDS = Set.of("persona", "person", "human");
 
     private static final String SOMEONE = "(alguien|una persona|un humano|una humana|un ser humano|un agente|un operador"
             + "|una operadora|un empleado|una empleada|el dueno|la duena|el encargado|la encargada|el jefe|la jefa"
@@ -427,8 +431,8 @@ public final class HandoffDetector {
      */
     public static boolean asksForPerson(String text) {
         return text != null
-                && NOT_LETTERS.matcher(normalize(Greeting.withoutGreeting(text))).replaceAll("").replace(" ", "")
-                        .equals(PERSONA_WORD);
+                && PERSONA_WORDS.contains(NOT_LETTERS.matcher(normalize(Greeting.withoutGreeting(text))).replaceAll("")
+                        .replace(" ", ""));
     }
 
     /** Por qué pasa al negocio, o vacío si lo atiende el asistente. Nunca registra el texto. */
@@ -437,16 +441,17 @@ public final class HandoffDetector {
             return Optional.empty();
         }
         String plain = " " + normalize(text) + " ";
-        if ((HEALTH_EMOJI.matcher(text).find() || matches(HEALTH, plain)) && !onlyCourtesy(text)) {
+        if ((HEALTH_EMOJI.matcher(text).find() || matches(HEALTH, plain) || matches(HandoffRulesEn.HEALTH, plain))
+                && !onlyCourtesy(text)) {
             return Optional.of(HandoffReason.SALUD);
         }
-        if (matches(COMPLAINT, plain)) {
+        if (matches(COMPLAINT, plain) || matches(HandoffRulesEn.COMPLAINT, plain)) {
             return Optional.of(HandoffReason.QUEJA);
         }
-        if (matches(INSULT, plain)) {
+        if (matches(INSULT, plain) || matches(HandoffRulesEn.INSULT, plain)) {
             return Optional.of(HandoffReason.INSULTO);
         }
-        if (asksForPerson(text) || matches(PERSON, plain)) {
+        if (asksForPerson(text) || matches(PERSON, plain) || matches(HandoffRulesEn.PERSON, plain)) {
             return Optional.of(HandoffReason.PERSONA);
         }
         return Optional.empty();
@@ -477,7 +482,8 @@ public final class HandoffDetector {
 
     /** Si no hay nada de salud ni dudoso y, fuera de las frases conocidas, solo quedan cifras y palabras conocidas. */
     private static boolean isKnown(String rest, List<Pattern> phrases, List<Set<String>> vocabularies) {
-        if (matches(HEALTH, " " + normalize(rest) + " ") || DOUBTFUL.matcher(rest).find()) {
+        String plainRest = " " + normalize(rest) + " ";
+        if (matches(HEALTH, plainRest) || matches(HandoffRulesEn.HEALTH, plainRest) || DOUBTFUL.matcher(rest).find()) {
             return false;
         }
         String others = rest;
@@ -523,7 +529,7 @@ public final class HandoffDetector {
     }
 
     /** Una regla sobre palabras enteras: va entre espacios, como el texto normalizado. */
-    private static Pattern words(String regex) {
+    static Pattern words(String regex) {
         return Pattern.compile("(?<= )" + regex + "(?= )");
     }
 }

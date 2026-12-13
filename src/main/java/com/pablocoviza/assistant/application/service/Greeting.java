@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
  * <p>Solo cuenta un saludo al principio del mensaje y con algo más detrás: un mensaje que es solo «Hola» lo atiende
  * la IA (que saluda y se presenta), y «quiero decir hola a Marc» no saluda a nadie. Sin tildes ni mayúsculas, con o
  * sin signos. «Qué tal» solo saluda si cierra la frase («¿Qué tal?», «Qué tal, quería cita») o va con «estás»,
- * «estáis», «va todo»…: «¿Qué tal si me paso mañana a las 6?» es una propuesta, no un saludo.
+ * «estáis», «va todo»…: «¿Qué tal si me paso mañana a las 6?» es una propuesta, no un saludo. También en inglés
+ * (12/12/2026): «Hello», «Hi» y «Good morning» se contestan en inglés; «Hi ha lloc demà?» es valenciano y no saluda.
  */
 public final class Greeting {
 
@@ -29,6 +30,10 @@ public final class Greeting {
             + "|(?<afternoon>buenas\\s+tardes)"
             + "|(?<night>buenas\\s+noches)"
             + "|(?<buenas>buenas)"
+            + "|(?<gmorning>good\\s+morning)"
+            + "|(?<gafternoon>good\\s+afternoon)"
+            + "|(?<gevening>good\\s+evening)"
+            + "|(?<hi>hello+|hi+(?!\\s+ha))"
             + "|(?<hello>hola+|holi+s?|hey+|ey+|saludos"
             + "|que\\s+tal(?:\\s+(?:estas|estais|andas|vais|va|todo))*(?=\\s*(?:[?!,.;:]|$)))"
             + ")(?![a-z0-9])");
@@ -86,6 +91,18 @@ public final class Greeting {
         }
         if (greeting.group("night") != null) {
             return "¡Buenas noches!";
+        }
+        if (greeting.group("gmorning") != null) {
+            return "Good morning!";
+        }
+        if (greeting.group("gafternoon") != null) {
+            return "Good afternoon!";
+        }
+        if (greeting.group("gevening") != null) {
+            return "Good evening!";
+        }
+        if (greeting.group("hi") != null) {
+            return "Hi!";
         }
         return greeting.group("buenas") != null ? "¡Buenas!" : "¡Hola!";
     }
