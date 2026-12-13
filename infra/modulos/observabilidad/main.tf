@@ -116,6 +116,10 @@ resource "google_logging_metric" "catalogo" {
     ["jsonPayload.evento=\"${each.value.evento}\""],
     [for campo, valor in try(each.value.solo, {}) : "jsonPayload.${campo}=\"${valor}\""],
     [for campo, valor in try(each.value.excluir, {}) : "jsonPayload.${campo}!=\"${valor}\""],
+    # «sin» también cuenta las líneas que no llevan el campo: con un campo que falta, «!=» da falso y «NOT … =» da
+    # cierto (documentación de Cloud Logging, «Missing fields», leída el 13/12/2026). El canal solo va en los audios de
+    # la web (transcripcion v2): con «excluir» la métrica de WhatsApp no contaría ninguna nota.
+    [for campo, valor in try(each.value.sin, {}) : "NOT jsonPayload.${campo}=\"${valor}\""],
     # En las distribuciones, los null no cuentan.
     can(each.value.valor) ? ["jsonPayload.${each.value.valor}>=0"] : [],
   ))

@@ -106,8 +106,13 @@ run "metricas_del_catalogo" {
   }
 
   assert {
-    condition     = google_logging_metric.catalogo["asistente/transcripcion"].filter == "jsonPayload.evento=\"transcripcion\"" && keys(google_logging_metric.catalogo["asistente/transcripcion"].label_extractors) == tolist(["resultado"])
-    error_message = "Las notas de voz se cuentan por su resultado, sin más etiquetas."
+    condition     = google_logging_metric.catalogo["asistente/transcripcion"].filter == "jsonPayload.evento=\"transcripcion\" AND NOT jsonPayload.canal=\"web\"" && keys(google_logging_metric.catalogo["asistente/transcripcion"].label_extractors) == tolist(["resultado"])
+    error_message = "Las notas de voz de WhatsApp se cuentan por su resultado, sin los audios de la web. Sus líneas no llevan canal: con != no contaría ninguna."
+  }
+
+  assert {
+    condition     = google_logging_metric.catalogo["asistente/transcripcion_web"].filter == "jsonPayload.evento=\"transcripcion\" AND jsonPayload.canal=\"web\"" && keys(google_logging_metric.catalogo["asistente/transcripcion_web"].label_extractors) == tolist(["resultado"])
+    error_message = "Los audios del micrófono de la web se cuentan aparte, por su resultado."
   }
 
   assert {
@@ -167,7 +172,7 @@ run "paneles_y_alertas" {
         google_monitoring_alert_policy.firmas_invalidas, google_monitoring_alert_policy.circuito,
         google_monitoring_alert_policy.monitoring_bytes, google_monitoring_alert_policy.mensajes_sin_atender,
         google_monitoring_alert_policy.avisos_sin_entregar, google_monitoring_alert_policy.voz_fallida,
-        google_monitoring_alert_policy.voz_coste_sin_sumar,
+        google_monitoring_alert_policy.voz_web_fallida, google_monitoring_alert_policy.voz_coste_sin_sumar,
       ] : p.notification_channels == tolist([google_monitoring_notification_channel.correo.id]) && length(p.documentation) == 1 && p.alert_strategy[0].auto_close == "1800s"
     ])
     error_message = "Cada alerta avisa por el canal de correo, lleva su procedimiento y se cierra sola."
@@ -199,7 +204,8 @@ run "paneles_y_alertas" {
         google_monitoring_alert_policy.respaldo, google_monitoring_alert_policy.presupuesto,
         google_monitoring_alert_policy.firmas_invalidas, google_monitoring_alert_policy.circuito,
         google_monitoring_alert_policy.mensajes_sin_atender, google_monitoring_alert_policy.avisos_sin_entregar,
-        google_monitoring_alert_policy.voz_fallida, google_monitoring_alert_policy.voz_coste_sin_sumar,
+        google_monitoring_alert_policy.voz_fallida, google_monitoring_alert_policy.voz_web_fallida,
+        google_monitoring_alert_policy.voz_coste_sin_sumar,
       ] : alltrue([for c in p.conditions : !strcontains(c.condition_threshold[0].filter, "negocio") && !strcontains(c.condition_threshold[0].filter, "contacto")])
     ])
     error_message = "Ninguna alerta filtra por negocio ni por contacto."
@@ -232,6 +238,16 @@ run "la_alerta_de_las_notas_de_voz" {
   assert {
     condition     = strcontains(google_monitoring_alert_policy.voz_fallida.conditions[0].condition_threshold[0].filter, "descarga_fallida|transcripcion_fallida|transcripcion_sin_respuesta|sin_plazo|sin_reserva") && !strcontains(google_monitoring_alert_policy.voz_fallida.conditions[0].condition_threshold[0].denominator_filter, "resultado") && strcontains(google_monitoring_alert_policy.voz_fallida.conditions[0].condition_threshold[0].denominator_filter, "asistente/transcripcion")
     error_message = "Cuenta los fallos de descarga y de transcripción sobre todas las notas de voz: un tope o un audio demasiado largo no son fallos."
+  }
+
+  assert {
+    condition     = google_monitoring_alert_policy.voz_web_fallida.combiner == "AND" && length(google_monitoring_alert_policy.voz_web_fallida.conditions) == 2 && google_monitoring_alert_policy.voz_web_fallida.conditions[0].condition_threshold[0].threshold_value == 0.5 && google_monitoring_alert_policy.voz_web_fallida.conditions[1].condition_threshold[0].threshold_value == 4
+    error_message = "Salta con más de la mitad de los audios de la web fallidos y al menos 5 audios en 15 minutos."
+  }
+
+  assert {
+    condition     = strcontains(google_monitoring_alert_policy.voz_web_fallida.conditions[0].condition_threshold[0].filter, "asistente/transcripcion_web") && strcontains(google_monitoring_alert_policy.voz_web_fallida.conditions[0].condition_threshold[0].filter, "transcripcion_fallida|transcripcion_sin_respuesta|sin_plazo|sin_reserva") && !strcontains(google_monitoring_alert_policy.voz_web_fallida.conditions[0].condition_threshold[0].filter, "descarga_fallida") && strcontains(google_monitoring_alert_policy.voz_web_fallida.conditions[0].condition_threshold[0].denominator_filter, "asistente/transcripcion_web") && strcontains(google_monitoring_alert_policy.voz_web_fallida.conditions[1].condition_threshold[0].filter, "asistente/transcripcion_web")
+    error_message = "El micrófono de la web se mide con su propia métrica: fallos de transcripción sobre todos sus audios. No hay descarga: el audio llega en la petición."
   }
 
   assert {

@@ -145,9 +145,9 @@ bucket. Metrics, alerts and dashboards are derived from those lines and defined 
 - **Events:** 18 event types, 42 versioned JSON Schemas in `src/main/resources/eventos`. No free-text
   fields, every field always present, no extra fields. A published schema never changes: its SHA-256 is
   pinned, and a change means a new version.
-- **Metrics:** 27 log-based metrics declared in one catalog (`metricas.json`). Labels only come from
+- **Metrics:** 28 log-based metrics declared in one catalog (`metricas.json`). Labels only come from
   closed lists, never business or contact ids.
-- **Alerts:** 13 alert policies (model chain down, messages left unanswered, fallback share above 2 %,
+- **Alerts:** 14 alert policies (model chain down, messages left unanswered, fallback share above 2 %,
   p95 latency, circuit opened, budget thresholds, invalid webhook signatures, and others).
 - **Dashboards:** 3 dashboards as JSON (now, usage and cost, model calls).
 - **Tests on the telemetry itself.** Terraform and the Monitoring API accept a misspelled label, and the

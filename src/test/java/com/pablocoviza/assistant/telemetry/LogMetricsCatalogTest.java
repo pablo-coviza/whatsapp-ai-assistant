@@ -51,7 +51,7 @@ class LogMetricsCatalogTest {
                 problems.add(name + ": no existe el evento " + metric.path("evento").asString());
                 continue;
             }
-            Stream.of("solo", "excluir").flatMap(key -> metric.path(key).properties().stream()).forEach(only -> {
+            Stream.of("solo", "excluir", "sin").flatMap(key -> metric.path(key).properties().stream()).forEach(only -> {
                 JsonNode field = field(schema, only.getKey());
                 // Un campo de sí o no se filtra con «true» o «false»: Cloud Logging convierte el valor al tipo del campo.
                 boolean allowed = only.getValue().isIntegralNumber()

@@ -95,8 +95,16 @@
     },
     {
       "nombre": "asistente/transcripcion",
-      "descripcion": "Notas de voz que entraron en la etapa de voz, por cómo acabaron (ok, vacia, descarga_fallida, transcripcion_fallida, tope_contacto...). La lee la alerta «Notas de voz: más de la mitad fallan».",
+      "descripcion": "Notas de voz de WhatsApp que entraron en la etapa de voz, por cómo acabaron (ok, vacia, descarga_fallida, transcripcion_fallida, tope_contacto...). Sin los audios del micrófono de la web, que van en asistente/transcripcion_web. La lee la alerta «Notas de voz: más de la mitad fallan».",
       "evento": "transcripcion",
+      "sin": {"canal": "web"},
+      "etiquetas": ["resultado"]
+    },
+    {
+      "nombre": "asistente/transcripcion_web",
+      "descripcion": "Audios del micrófono de los chats de la web, por cómo acabaron (ok, vacia, formato, transcripcion_fallida, tope_ip...). La lee la alerta «Micrófono del chat de la web: más de la mitad fallan».",
+      "evento": "transcripcion",
+      "solo": {"canal": "web"},
       "etiquetas": ["resultado"]
     },
     {

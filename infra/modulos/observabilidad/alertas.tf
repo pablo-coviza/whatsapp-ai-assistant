@@ -271,16 +271,87 @@ resource "google_monitoring_alert_policy" "voz_fallida" {
   documentation {
     mime_type = "text/markdown"
     content   = <<-EOT
-      Más de la mitad de las notas de voz no se han podido descargar o transcribir (con al menos 5 notas). Los
-      clientes reciben «no he podido escuchar tu audio» y pueden seguir por escrito.
+      Más de la mitad de las notas de voz de WhatsApp no se han podido descargar o transcribir (con al menos 5
+      notas). Los clientes reciben «no he podido escuchar tu audio» y pueden seguir por escrito. Los audios del
+      micrófono de la web tienen su propia alerta.
       1. En Log Analytics, los eventos transcripcion de los últimos 15 minutos: su resultado.
       2. descarga_fallida: el token del número en Meta, o Meta caído. En los logs, «La descarga de un medio ha fallado».
       3. transcripcion_fallida: el permiso de la cuenta sa-wa-entrada (speech.recognizers.recognize), la API
-         speech.googleapis.com activada, o Chirp 3 caído. En los logs, «La transcripción ha fallado: motivo=estado_...».
+         speech.googleapis.com activada, la lista de idiomas (Chirp 3 no admite más de dos: el 12/12/2026, con tres,
+         fallaron todas) o Chirp 3 caído. En los logs, «La transcripción ha fallado: motivo=estado_...».
       4. transcripcion_sin_respuesta o sin_plazo: Chirp 3 lento, o demasiados audios a la vez.
       5. sin_reserva: Firestore no deja apuntar los segundos del contacto.
       6. Si no tiene arreglo rápido, se apaga la voz de cada negocio con infra/scripts/voz-entrante.sh (off): vuelven a
          recibir «solo sé leer mensajes escritos».
+    EOT
+  }
+
+  depends_on = [google_logging_metric.catalogo]
+}
+
+# El micrófono de los chats de la web (docs/chat-web-api.md, «Audio»), aparte de las notas de voz de WhatsApp desde el
+# 13/12/2026: hasta entonces iban juntos en la alerta de arriba, y unos pocos audios de la web que fallaran podían
+# avisar como si fallara WhatsApp, o taparlo.
+resource "google_monitoring_alert_policy" "voz_web_fallida" {
+  project               = var.project_id
+  display_name          = "Micrófono del chat de la web: más de la mitad de los audios fallan al transcribir en 15 minutos"
+  combiner              = "AND"
+  severity              = "ERROR"
+  notification_channels = [google_monitoring_notification_channel.correo.id]
+
+  alert_strategy {
+    auto_close = "1800s"
+  }
+
+  conditions {
+    display_name = "Transcripciones fallidas / audios de la web > 50 %"
+    condition_threshold {
+      filter             = "${local.metrica["asistente/transcripcion_web"]} AND metric.labels.resultado=monitoring.regex.full_match(\"transcripcion_fallida|transcripcion_sin_respuesta|sin_plazo|sin_reserva\")"
+      denominator_filter = local.metrica["asistente/transcripcion_web"]
+      comparison         = "COMPARISON_GT"
+      threshold_value    = 0.5
+      duration           = "0s"
+      aggregations {
+        alignment_period     = "900s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+      denominator_aggregations {
+        alignment_period     = "900s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  conditions {
+    display_name = "Al menos 5 audios de la web en 15 minutos"
+    condition_threshold {
+      filter          = local.metrica["asistente/transcripcion_web"]
+      comparison      = "COMPARISON_GT"
+      threshold_value = 4
+      duration        = "0s"
+      aggregations {
+        alignment_period     = "900s"
+        per_series_aligner   = "ALIGN_DELTA"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  documentation {
+    mime_type = "text/markdown"
+    content   = <<-EOT
+      Más de la mitad de los audios del micrófono del chat de la web no se han podido transcribir (con al menos 5
+      audios). El visitante ve que no se le ha entendido y puede escribir la pregunta.
+      1. En Log Analytics, los eventos transcripcion con canal web de los últimos 15 minutos: su resultado.
+      2. transcripcion_fallida: el permiso de la cuenta sa-wa-entrada (speech.recognizers.recognize), la API
+         speech.googleapis.com activada, la lista de idiomas (Chirp 3 no admite más de dos) o Chirp 3 caído. En los
+         logs, «La transcripción ha fallado: motivo=estado_...».
+      3. transcripcion_sin_respuesta o sin_plazo: Chirp 3 lento, o demasiados audios a la vez.
+      4. sin_reserva: Firestore no deja apuntar el audio en sus contadores.
+      5. Si no tiene arreglo rápido, se apaga el micrófono con chat_web_audio = false en infra/entornos/prd: el chat
+         escrito sigue igual.
     EOT
   }
 

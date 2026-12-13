@@ -6,7 +6,7 @@ dashboards are defined as code on top of them, and tests tie the three together.
 ```
 application ──▶ logger "asistente.eventos" ──▶ log sink ──▶ bucket "eventos" (400 days, Log Analytics)
    one JSON line per fact                                        │
-                                                                 ├─▶ 27 log-based metrics ─▶ 13 alerts
+                                                                 ├─▶ 28 log-based metrics ─▶ 14 alerts
                                                                  │                         └▶ 3 dashboards
                                                                  └─▶ linked BigQuery dataset (SQL per business)
 ```
@@ -64,7 +64,7 @@ Defined in `infra/modulos/observabilidad/main.tf`:
 
 ## Metrics
 
-`metricas.json` is the catalog: 27 log-based metrics, each one naming the event it reads and its labels.
+`metricas.json` is the catalog: 28 log-based metrics, each one naming the event it reads and its labels.
 Terraform creates them from that file.
 
 - Counters: webhook results, handling outcome and reason, model calls by provider and result, link that
@@ -81,7 +81,7 @@ That keeps cardinality bounded and identifiers out of Monitoring.
 
 ## Alerts
 
-13 policies in `alertas.tf`:
+14 policies in `alertas.tf`:
 
 | Policy | Fires when |
 | --- | --- |
@@ -94,7 +94,7 @@ That keeps cardinality bounded and identifiers out of Monitoring.
 | `firmas_invalidas` | A spike of webhook calls with no valid signature |
 | `whatsapp_fallidos`, `whatsapp_131047` | Failed deliveries above 5 %; a send outside the 24 h window |
 | `avisos_sin_entregar` | A notice email to a business did not go out |
-| `voz_fallida`, `voz_coste_sin_sumar` | Voice notes failing; voice cost not added to the monthly spend |
+| `voz_fallida`, `voz_web_fallida`, `voz_coste_sin_sumar` | WhatsApp voice notes failing; web chat microphone audios failing, measured apart; voice cost not added to the monthly spend |
 | `monitoring_bytes` | The metrics themselves exceed 2 MiB in 24 hours |
 
 Ratio alerts carry a minimum-volume condition, so three messages at night do not page anyone.
