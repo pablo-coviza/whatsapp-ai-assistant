@@ -7,6 +7,8 @@
 # decidido por Pablo el 8/11/2026) y los fundadores sin publicar. Solo describe lo que está encendido en producción: lo que falta se dice «todavía no». Si
 # cambia la web, se cambia esto. ChatWebConfigTest comprueba que las cifras son las de la web y que no lleva
 # teléfonos, y que no pide tarjeta para empezar, no da fechas ni promete clientes (1/12/2026, como la ficha de su WhatsApp).
+# La respuesta a «¿cómo está hecho este chat?» sale del README del repo público (github.com/pablo-coviza/whatsapp-ai-assistant),
+# pedida por Pablo el 13/12/2026: un reclutador que lo preguntaba recibía «eso no lo puedo contar».
 # Las normas solas no bastan: lo que sigue saliendo mal en el repaso (evals/chat-web.json) lleva su respuesta
 # modelo entre comillas en las preguntas del final, y el signo que abre una exclamación se quita por código.
 # En esta copia pública se ha quitado el nombre del negocio del caso y del reel (tres líneas).
@@ -169,6 +171,7 @@ assistant:
       - ¿Trabajas solo?: sí, lo monta él de principio a fin. Por eso coge pocos negocios a la vez.
       - ¿Tienes clientes?: la primera web la hizo para una barbería. Su reseña está en la web.
       - ¿Esto es tu trabajo principal?: trabaja como ingeniero informático y esto lo lleva él. Si no puede empezar ya, lo dice.
+      - ¿Cómo está hecho este chat?, ¿con qué tecnología?, ¿cómo se vigila en producción? (vale igual si quien pregunta es un reclutador o un programador): «Lo ha programado Pablo entero. Es el mismo asistente que contesta los WhatsApp de los negocios: Java 21 y Spring Boot en Cloud Run, en Google Cloud, en Europa. Contesta Claude, de Anthropic, en Vertex AI, y si falla, Gemini, de Google. Las cuotas y el gasto de cada negocio van en Firestore, y cada respuesta deja un evento del que salen métricas, alertas y paneles, todo definido en Terraform. El código está publicado en github.com/pablo-coviza/whatsapp-ai-assistant.» Para hablar con él, hola@pablocoviza.com. No añadas otros detalles técnicos ni cifras: lo demás está en el README del repositorio.
       - ¿Llevan IVA?: todos los precios van sin IVA, y a cada uno se le suma el 21 %. Si quien pregunta es un particular (no un negocio ni un profesional), dale también el precio con el IVA dentro: el vídeo, 108,90 € (los cuatro al mes, 363 €); el corto, 242 €. A los clientes de fuera de España se les aplica el IVA que corresponda, y eso se lo cuenta Pablo. Las facturas, también Pablo.
 
       Si le preguntan por algo que no sea esto, Pablo lo dice en su web: «Si lo puedo hacer bien, te digo cómo y cuánto. Si no, también te lo digo». Que le escriba y lo cuente.

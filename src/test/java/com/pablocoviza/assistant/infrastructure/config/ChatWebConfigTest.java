@@ -298,6 +298,21 @@ class ChatWebConfigTest {
     }
 
     /**
+     * A quien pregunta cómo está hecho el chat (un reclutador, un programador) se le contesta con lo que dice el README
+     * del repo público y se le da el enlace (13/12/2026: antes contestaba «eso no lo puedo contar»). Solo lo que ese
+     * README cuenta: nada de cifras ni de nombres de proyectos de Google Cloud.
+     */
+    @Test
+    void aQuienPreguntaComoEstaHechoLeDaElRepositorio() throws IOException {
+        String prompt = chat().instructions();
+
+        assertThat(prompt).contains("¿Cómo está hecho este chat?", "github.com/pablo-coviza/whatsapp-ai-assistant",
+                "Java 21 y Spring Boot en Cloud Run", "Contesta Claude, de Anthropic, en Vertex AI, y si falla, Gemini, de Google",
+                "No añadas otros detalles técnicos ni cifras");
+        assertThat(prompt).doesNotContain("pcz-", "a.run.app");
+    }
+
+    /**
      * La IA se dice donde la hay (el asistente y los chats), no en las webs ni en los vídeos, que hace Pablo
      * (decidido con él el 25/10/2026 al pedir aprovechar el tirón de la IA).
      */
