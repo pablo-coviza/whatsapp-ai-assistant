@@ -9,8 +9,13 @@ import java.util.concurrent.ExecutionException;
 /**
  * Creación atómica "solo si no existe". Con muchas escrituras a la vez sobre
  * el mismo documento, Firestore puede abortar alguna (ABORTED): no se ha
- * escrito nada y se puede reintentar sin riesgo. En el reintento, si otro ya
- * lo creó, llega ALREADY_EXISTS y se devuelve false.
+ * escrito nada y se puede reintentar sin riesgo. Antes de reintentar se mira
+ * si otro ya lo ha creado: entonces se devuelve false sin volver a competir.
+ * Sin esa lectura, veinte primeros mensajes a la vez del mismo contacto
+ * agotaban los cinco intentos de alguno contra el emulador («Transaction lock
+ * timeout», CI del 12/12/2026), con el documento ya creado por otro. Si la
+ * lectura falla o no lo encuentra, se reintenta como antes y, si otro lo crea
+ * entretanto, llega ALREADY_EXISTS y se devuelve false.
  */
 final class FirestoreDocuments {
 
@@ -29,7 +34,13 @@ final class FirestoreDocuments {
                 if (e.getCause() instanceof AlreadyExistsException) {
                     return false;
                 }
-                if (!(e.getCause() instanceof AbortedException) || attempt == MAX_ATTEMPTS) {
+                if (!(e.getCause() instanceof AbortedException)) {
+                    throw new FirestoreAccessException("No se pudo crear " + doc.getPath(), e);
+                }
+                if (exists(doc)) {
+                    return false;
+                }
+                if (attempt == MAX_ATTEMPTS) {
                     throw new FirestoreAccessException("No se pudo crear " + doc.getPath(), e);
                 }
             } catch (InterruptedException e) {
@@ -37,6 +48,18 @@ final class FirestoreDocuments {
                 throw new FirestoreAccessException("Interrumpido creando " + doc.getPath(), e);
             }
             sleep(BACKOFF_MILLIS * attempt);
+        }
+    }
+
+    /** Si el documento ya está. Una lectura que falla cuenta como «no se sabe»: se sigue intentando crearlo. */
+    private static boolean exists(DocumentReference doc) {
+        try {
+            return doc.get().get().exists();
+        } catch (ExecutionException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new FirestoreAccessException("Interrumpido leyendo " + doc.getPath(), e);
         }
     }
 
